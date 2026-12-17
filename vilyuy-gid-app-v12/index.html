@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вилюй.Гид</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f4e79">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">
+<script>
+(function(){var q=new URLSearchParams(location.search).get('v'),v=q;
+try{if(q)localStorage.setItem('view',q);else v=localStorage.getItem('view')}catch(e){}
+if(v!=='m'&&v!=='d'){var mq=function(x){return window.matchMedia&&matchMedia(x).matches};
+ v=(mq('(max-width:820px)')||(mq('(pointer:coarse)')&&Math.min(screen.width,screen.height)<700))?'m':'d'}
+location.replace((v==='m'?'m':'d')+'.html'+location.hash)})();
+</script></head>
+<body style="font-family:sans-serif;padding:24px"><p>Вилюй.Гид — выберите версию:</p>
+<p><a href="m.html">📱 Для телефона</a> · <a href="d.html">🖥 Для компьютера</a></p></body></html>

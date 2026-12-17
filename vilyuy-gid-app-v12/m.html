@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вилюй.Гид</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f4e79">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Вилюй.Гид">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="lib/leaflet.css">
+<style>
+:root{--bg:#f4f6f8;--panel:#fff;--line:#d9dfe5;--text:#1b2733;--mut:#5f6f7d;--acc:#1f4e79;--acc2:#e8eff6;--ok:#2e7d4f}
+*{box-sizing:border-box;margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif}
+body{background:var(--bg);color:var(--text);font-size:15px}
+header{background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px}
+.logo{font-size:19px;font-weight:700}.logo span{font-weight:400;opacity:.75;margin-left:10px;font-size:13px}
+nav{display:flex;height:100%}
+nav button{background:none;border:0;color:#cfdcea;padding:0 20px;font-size:15px;cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{color:#fff;border-bottom-color:#fff}
+.lang button{background:none;border:1px solid #6f93b6;color:#cfdcea;padding:5px 12px;cursor:pointer;font-size:13px}
+.lang button:first-child{border-radius:4px 0 0 4px}.lang button:last-child{border-radius:0 4px 4px 0;border-left:0}
+.lang button.on{background:#fff;color:var(--acc);font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(330px,1fr);gap:16px;padding:16px 24px;height:calc(100vh - 56px)}
+.hide{display:none!important}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;overflow:auto}
+.mapwrap{padding:0;border:0;background:none;position:relative}
+.mapbox{height:100%;min-height:420px;border-radius:6px;border:1px solid var(--line)}
+h2{font-size:17px;margin-bottom:8px}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin:16px 0 8px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.f{padding:5px 12px;border:1px solid var(--line);border-radius:4px;cursor:pointer;font-size:13px;color:var(--mut);background:var(--panel)}
+.f.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.row{padding:10px 12px;border:1px solid var(--line);border-radius:4px;margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.row:hover{background:var(--acc2)}.row.sel{border-color:var(--acc);background:var(--acc2)}
+.row .t{font-weight:600}.row .s{font-size:13px;color:var(--mut);margin-top:2px}
+.tag{font-size:12px;color:var(--acc);border:1px solid var(--acc);padding:1px 7px;border-radius:3px;white-space:nowrap;height:fit-content}
+.tag.ok{color:var(--ok);border-color:var(--ok)}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:4px;padding:8px 14px;font-size:14px;cursor:pointer;margin:8px 6px 0 0}
+.btn.sec{background:var(--panel);color:var(--acc);border:1px solid var(--acc)}.btn.ok{background:var(--ok)}
+.btn:disabled{opacity:.5;cursor:default}
+p.d{line-height:1.55;margin-top:8px;white-space:pre-line}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.kpi{border:1px solid var(--line);border-radius:4px;padding:12px}.kpi b{display:block;font-size:26px;color:var(--acc)}.kpi span{font-size:12px;color:var(--mut)}
+.bar{height:8px;background:#e6ebf0;border-radius:4px;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+input,textarea,select{background:var(--panel);color:var(--text);width:100%;padding:9px;border:1px solid var(--line);border-radius:4px;font-size:14px;margin-bottom:8px}
+input[type=checkbox]{width:auto;margin:0 6px 0 0}
+.chk{display:flex;align-items:center;font-size:14px;margin:8px 0}
+.note{font-size:12px;color:var(--mut);margin-top:8px;line-height:1.45}
+.sum{display:flex;gap:18px;margin:10px 0;padding:10px;background:var(--acc2);border-radius:4px}
+.sum b{display:block;font-size:20px;color:var(--acc)}.sum span{font-size:12px;color:var(--mut)}
+.num{background:var(--acc);color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.num.v{background:var(--ok)}
+.me{width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35)}
+#mini{position:absolute;left:12px;bottom:30px;width:170px;height:130px;z-index:500;border:2px solid #fff;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.4)}
+.offline{display:flex;align-items:center;justify-content:center;height:100%;color:var(--mut);text-align:center;padding:30px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+#toast{position:fixed;right:20px;bottom:20px;background:var(--text);color:#fff;padding:12px 16px;border-radius:4px;z-index:2000;display:none;max-width:320px}
+.status{padding:8px 10px;background:var(--acc2);border-radius:4px;font-size:13px;margin-top:8px;line-height:1.4}
+.panel{min-width:0}body{overflow-x:hidden}
+#q{margin:10px 0 0}
+.row .s b{color:var(--acc)}
+.empty{padding:14px;text-align:center;color:var(--mut);font-size:13px}
+.leaflet-container{font-family:inherit}
+.player{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}.player .btn{margin:0;min-width:120px}.player .btn.stop{min-width:0;padding:8px 12px}
+.pbar{flex:1;min-width:90px;height:10px;background:#e6ebf0;border-radius:5px;cursor:pointer;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--acc)}
+#ptime{font-size:12px;color:var(--mut);min-width:84px;text-align:right}
+[data-theme=dark]{--bg:#0f161d;--panel:#17212b;--line:#2b3947;--text:#e6edf3;--mut:#93a4b4;--acc:#3f7fb8;--acc2:#1f2f3f;--ok:#4caf7a}
+[data-theme=dark] .leaflet-tile-pane{filter:brightness(.72) contrast(1.1)}
+[data-theme=dark] .bar,[data-theme=dark] .pbar{background:#2b3947}
+.hdr-r{display:flex;gap:10px;align-items:center}
+#theme{background:none;border:1px solid #6f93b6;color:#fff;border-radius:4px;padding:4px 10px;cursor:pointer;font-size:15px}
+.fav{color:#e0a100}.acts{display:flex;flex-wrap:wrap;gap:0}
+a.btn{text-decoration:none;display:inline-block}
+.mini-b{font-size:12px;padding:4px 10px;margin:6px 6px 0 0}
+.win{background:linear-gradient(90deg,#e0a100,#f3c64f);color:#222;padding:8px 10px;border-radius:4px;font-weight:600;margin-top:8px}
+.vsw{color:#fff;text-decoration:none;border:1px solid #6f93b6;border-radius:4px;padding:4px 8px;font-size:15px}
+/* ===== МОБИЛЬНАЯ ВЕРСИЯ ===== */
+body.m{font-size:16px;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body.m header{height:48px;padding:0 12px;position:relative;z-index:1600}
+body.m .logo{font-size:16px;white-space:nowrap}body.m .logo span{display:none}
+body.m .hdr-r{gap:6px}
+body.m .lang{display:flex}
+body.m .lang button{padding:4px 8px;font-size:12px;line-height:1.2}
+body.m #theme,body.m .vsw{padding:4px 7px;font-size:14px}
+body.m nav{position:fixed;left:0;right:0;bottom:0;height:56px;background:var(--panel);border-top:1px solid var(--line);z-index:1700;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom,0)}
+body.m nav button{flex:1;color:var(--mut);font-size:14px;padding:0 4px;border-bottom:0;border-top:3px solid transparent}
+body.m nav button.on{color:var(--acc);border-top-color:var(--acc);font-weight:600}
+body.m main{display:block;padding:0;gap:0}
+body.m main:not(#v1){height:calc(100vh - 104px);height:calc(100dvh - 104px);overflow-y:auto;padding-bottom:12px}
+body.m main:not(#v1) .panel{margin:10px;border-radius:10px}
+body.m main:not(#v1) .mapbox{height:38vh;height:38dvh;min-height:230px}
+body.m #v1{height:calc(100vh - 104px);height:calc(100dvh - 104px)}
+body.m #v1 .mapwrap{height:100%;margin:0;border-radius:0}
+body.m #v1 .mapbox{height:100%;border:0;border-radius:0}
+body.m #mini{display:none}
+body.m .sheet{position:fixed;left:0;right:0;bottom:56px;z-index:1200;height:176px;border-radius:16px 16px 0 0;border-bottom:0;box-shadow:0 -4px 16px rgba(0,0,0,.2);transition:height .25s;padding-top:6px}
+body.m .sheet.open{height:68vh;height:68dvh}
+.handle{padding:6px 0 10px;cursor:pointer}.handle i{display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto}
+body.m .btn{padding:12px 16px;font-size:15px;min-height:44px}
+body.m .f{padding:9px 14px;font-size:14px}
+body.m .row{padding:13px}
+body.m input,body.m textarea,body.m select{font-size:16px;padding:12px}
+body.m .player .btn{flex:1}
+body.m .leaflet-control-zoom{display:none}
+body.m #toast{left:10px;right:10px;bottom:150px;max-width:none}
+/* ===== АНИМАЦИИ ===== */
+html{scroll-behavior:smooth}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes slideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:none;opacity:1}}
+@keyframes pulse{0%{box-shadow:0 0 0 2px rgba(26,115,232,.35)}70%{box-shadow:0 0 0 12px rgba(26,115,232,0)}100%{box-shadow:0 0 0 0 rgba(26,115,232,0)}}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(31,78,121,.45)}70%{box-shadow:0 0 0 10px rgba(31,78,121,0)}100%{box-shadow:0 0 0 0 rgba(31,78,121,0)}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fall{0%{transform:translateY(-10vh) rotate(0);opacity:1}100%{transform:translateY(105vh) rotate(720deg);opacity:.9}}
+main:not(.hide){animation:fade .35s ease both}
+main:not(.hide) .panel:not(.mapwrap):not(.sheet){animation:fadeUp .4s cubic-bezier(.2,.8,.2,1) both}
+body,header,.panel,input,textarea,select,.f,.kpi,.status,.sum{transition:background-color .3s,color .3s,border-color .3s}
+nav button{transition:color .2s,border-color .25s,background-color .2s}
+.lang button,#theme,.vsw{transition:background-color .2s,color .2s,transform .12s}
+.lang button:active,#theme:active,.vsw:active{transform:scale(.92)}
+.btn{transition:transform .12s,box-shadow .2s,background-color .3s,color .3s,border-color .3s,opacity .2s}
+.btn:active:not(:disabled){transform:scale(.95)}
+.f{transition:background-color .2s,color .2s,border-color .2s,transform .12s}.f:active{transform:scale(.94)}
+.row{transition:background-color .2s,border-color .2s,transform .18s,box-shadow .2s}
+.row:active{transform:scale(.985)}
+@media(hover:hover){.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 3px 10px rgba(31,78,121,.28)}
+ .row:hover{transform:translateX(3px);box-shadow:0 2px 8px rgba(0,0,0,.08)}.f:hover{border-color:var(--acc);color:var(--acc)}.f.on:hover{color:#fff}
+ nav button:hover{color:#fff}.num:hover{transform:scale(1.18)}}
+.num{transition:transform .15s,background-color .3s}
+#list.anim .row{animation:fadeUp .38s cubic-bezier(.2,.8,.2,1) both}
+#list.anim .row:nth-child(2){animation-delay:0.045s}
+#list.anim .row:nth-child(3){animation-delay:0.090s}
+#list.anim .row:nth-child(4){animation-delay:0.135s}
+#list.anim .row:nth-child(5){animation-delay:0.180s}
+#list.anim .row:nth-child(6){animation-delay:0.225s}
+#list.anim .row:nth-child(7){animation-delay:0.270s}
+#list.anim .row:nth-child(8){animation-delay:0.315s}
+#list.anim .row:nth-child(9){animation-delay:0.360s}
+#list.anim .row:nth-child(10){animation-delay:0.405s}
+#list.anim .row:nth-child(n+11){animation-delay:.45s}
+#detail.in{animation:slideIn .38s cubic-bezier(.2,.8,.2,1)}
+.me{animation:pulse 2s infinite}
+.bar i{transition:width .7s cubic-bezier(.2,.8,.2,1)}
+#pfill{transition:width .3s linear}
+#top .bar i{transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+.win{animation:pop .55s cubic-bezier(.2,1.4,.4,1) both}
+.btn.playing{animation:ring 1.6s infinite}
+#toast{animation:toastIn .3s ease}
+.sheet{will-change:height}
+.cf{position:fixed;top:0;width:10px;height:14px;z-index:6000;pointer-events:none;border-radius:2px;animation:fall linear forwards}
+#splash{position:fixed;inset:0;z-index:5000;background:#1f4e79;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .5s ease,visibility .5s}
+#splash .lg{font-size:30px;font-weight:700;letter-spacing:.5px;animation:pop .6s cubic-bezier(.2,1.4,.4,1) both}
+#splash .lg small{display:block;font-size:13px;font-weight:400;opacity:.75;text-align:center;margin-top:4px}
+#splash .sp{width:30px;height:30px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+#splash.off{opacity:0;visibility:hidden}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:850px){main{grid-template-columns:1fr;height:auto}.mapbox{height:380px}}
+</style>
+</head>
+<body class="m"><div id="splash"><div class="lg">Вилюй.Гид<small>цифровой гид по Вилюйскому улусу</small></div><div class="sp"></div></div>
+<header>
+  <div class="logo">Вилюй.Гид<span id="sub"></span></div>
+  <nav><button id="n1" class="on" onclick="tab(1)"></button><button id="n2" onclick="tab(2)"></button><button id="n3" onclick="tab(3)"></button></nav>
+  <div class="hdr-r"><a class="vsw" href="index.html?v=d" title="Версия для компьютера">🖥</a><button id="theme" onclick="toggleTheme()" title="Тема">☾</button><div class="lang"><button id="bru" class="on" onclick="setLang('ru')">RU</button><button id="bsa" onclick="setLang('sa')">САХА</button></div></div>
+</header>
+
+<main id="v1">
+  <div class="panel mapwrap"><div id="map" class="mapbox"></div><div id="mini"></div></div>
+  <div class="panel sheet" id="sheet"><div class="handle" onclick="toggleSheet()"><i></i></div>
+    <button class="btn" id="locBtn" onclick="locate()"></button>
+    <button class="btn sec" id="allBtn" onclick="fitAll()"></button><button class="btn sec" id="rndBtn" onclick="pickRandom()"></button>
+    <div class="status" id="locInfo"></div>
+    <div class="note" id="gprog" style="margin-top:10px"></div><div class="bar"><i id="gbar" style="width:0"></i></div><div id="winBox"></div><div id="mascot" class="mascot"></div><button class="btn sec mini-b" id="resetBtn" onclick="resetProg()"></button>
+    <input id="q" type="search" oninput="_al=1;render()" autocomplete="off">
+    <label class="chk"><input type="checkbox" id="srt" onchange="render()"><span id="lSrt"></span></label>
+    <div class="filters" id="filters"></div>
+    <div id="detail"></div>
+    <h3 id="lblPlaces"></h3>
+    <div id="list"></div>
+    <div class="note" id="geoNote"></div>
+  </div>
+</main>
+
+<main id="v2" class="hide">
+  <div class="panel mapwrap"><div id="map2" class="mapbox"></div></div>
+  <div class="panel">
+    <h2 id="rTitle"></h2>
+    <select id="rsel" onchange="drawRoute()"></select>
+    <label class="chk"><input type="checkbox" id="fromMe" onchange="drawRoute()"><span id="lFromMe"></span></label>
+    <button class="btn sec" id="optBtn" onclick="optimize()"></button>
+    <div class="sum"><div><b id="rkm">0</b><span id="lKm"></span></div><div><b id="rmin">0</b><span id="lMin"></span></div><div><b id="rcnt">0</b><span id="lStops"></span></div></div>
+    <div id="rstops"></div>
+    <h3 id="lProg"></h3>
+    <div class="bar"><i id="pbar" style="width:0%"></i></div>
+    <div id="pinfo" class="note"></div>
+    <div class="note" id="rNote"></div>
+  </div>
+</main>
+
+<main id="v3" class="hide">
+  <div class="panel">
+    <h2 id="aTitle"></h2>
+    <div class="kpis" id="kpis"></div>
+    <h3 id="lPop"></h3>
+    <div id="top"></div>
+    <div class="note" id="aNote"></div>
+    <label class="chk" style="margin-top:14px"><input type="checkbox" id="editMode" onchange="render()"><span id="lEdit"></span></label>
+    <div class="note" id="editNote"></div>
+    <h3 id="lMine"></h3><div id="custom"></div>
+    <button class="btn sec" id="expBtn" onclick="exportJSON()"></button>
+  </div>
+  <div class="panel">
+    <h2 id="addTitle"></h2>
+    <input id="fn"><textarea id="fd" rows="3"></textarea><select id="fc"></select>
+    <button class="btn sec" id="pick" onclick="startPick()"></button>
+    <div class="note" id="pickInfo"></div>
+    <button class="btn" id="saveBtn" onclick="addPlace()"></button>
+    <div class="note" id="msg"></div>
+    <div id="map3" class="mapbox" style="height:260px;min-height:260px;margin-top:10px"></div>
+  </div>
+</main>
+<div id="toast"></div>
+
+<script src="lib/leaflet.js"></script>
+<script src="audio.js"></script>
+<script>
+/* ================= ТЕКСТЫ ================= */
+const UI={
+ru:{sub:'цифровой гид по Вилюйскому улусу',n1:'Карта',n2:'Маршруты',n3:'Для администрации',
+ cats:{all:'Все',hist:'История',nature:'Природа',cult:'Культура',edu:'Образование'},
+ places:'Объекты',search:'Поиск объекта или адреса',nothing:'Ничего не найдено',pick:'Выберите объект на карте или в списке',listen:'Слушать',pause:'Пауза',resume:'Продолжить',stopT:'Стоп',here:'Я здесь',been:'Посещено',
+ loc:'Моё местоположение',locWait:'Определяю местоположение…',locOk:'Вы на карте. Ближайший объект:',locNo:'Не удалось определить местоположение. Разрешите доступ к геолокации в браузере.',
+ locNone:'Нажмите кнопку, чтобы показать себя на карте и построить путь до объекта.',
+ toMe:'Путь от меня',away:'м',kmw:'км',m:'м',visits:'посещений',addr:'Адрес',
+ rTitle:'Маршрут',km:'км',min:'мин пешком',stops:'остановок',prog:'Прогресс',fromMe:'Начать от моего местоположения',opt:'Оптимизировать порядок',
+ pinfo:(n,t)=>`Посещено ${n} из ${t} объектов`,rNote:'Маршрут строится по пешеходным дорогам OpenStreetMap. Если сервис недоступен, показана прямая линия.',
+ aTitle:'Статистика (демо-данные)',kpi:['визитов за месяц','из других улусов','объектов в каталоге'],pop:'Популярность объектов',
+ aNote:'В пилоте данные собираются из самого сервиса.',lEdit:'Режим правки координат',editNote:'Включите и перетащите точку на карте. Положение сохранится в браузере.',
+ addTitle:'Добавить объект',ph:['Название объекта','Краткое описание'],pickBtn:'Указать точку на карте',pickTip:'Нажмите на карте ниже',pickOk:'Точка выбрана',save:'Добавить в каталог',
+ noName:'Введите название',noPt:'Сначала укажите точку на карте',saved:'Объект добавлен',
+ offline:'Для карты нужен интернет. Проверьте подключение и обновите страницу.',stopWord:'Остановка',
+ geoNote:(a,b)=>`Координаты по адресу уточнены: ${a} из ${b}. Остальные пока приблизительные.`,auto:'Вы рядом с объектом: отмечено как посещённое —',
+ routeErr:'Маршрут по дорогам недоступен, показана прямая линия.'},
+sa:{sub:'Бүлүү улууһун цифровой гида',n1:'Хаарта',n2:'Маршрууттар',n3:'Салалта иһин',
+ cats:{all:'Бары',hist:'История',nature:'Айылҕа',cult:'Култуура',edu:'Үөрэх'},
+ places:'Объектар',search:'Объект көрдөөһүн',nothing:'Туох да көстүбэтэ',pick:'Хаартаҕа эбэтэр испииһэккэ талыҥ',listen:'Истиҥ',pause:'Тохтото',resume:'Салгыы',stopT:'Тохтот',here:'Мин манна',been:'Баар буолла',
+ loc:'Мин миэстэм',locWait:'Миэстэни быһаарабын…',locOk:'Хаартаҕа баргыт. Чугас объект:',locNo:'Миэстэни быһаарар табыллыбата. Браузерга геолокацияҕа көҥүллээҥ.',
+ locNone:'Кнопканы баттаан хаартаҕа бэйэҕитин көрүҥ.',
+ toMe:'Миигиттэн суол',away:'м',kmw:'км',m:'м',visits:'кэлии',addr:'Аадырыс',
+ rTitle:'Маршрут',km:'км',min:'мин хаамыы',stops:'тохтобул',prog:'Хаамыы',fromMe:'Мин миэстэбиттэн саҕалаа',opt:'Эрэллэри оптимизациялааһын',
+ pinfo:(n,t)=>`${t} объектан ${n} баар буолла`,rNote:'Маршрут OpenStreetMap суолунан тутуллар. Сервис суох буоллагына туһаайыылаах бырах көстөр.',
+ aTitle:'Статистика (демо)',kpi:['ыйга кэлии','атын улуустан','каталогка объект'],pop:'Объектар популярноһа',
+ aNote:'Пилотка иһитиннэриини сервис бэйэтэ мунньар.',lEdit:'Координаталары көннөрүү',editNote:'Күүркэтэн хаартаҕа туруоруҥ.',
+ addTitle:'Объект эбии',ph:['Объект аата','Кылгас ойуулаа'],pickBtn:'Хаартаҕа миэстэ ыйыы',pickTip:'Аллара хаартаҕа баттаан ыйыҥ',pickOk:'Миэстэ талылынна',save:'Каталогка эбии',
+ noName:'Ааты суруйуҥ',noPt:'Миэстэни хаартаҕа ыйыҥ',saved:'Объект эбилиннэ',
+ offline:'Хаартаҕа интернет наада.',stopWord:'Тохтобул',
+ geoNote:(a,b)=>`Аадырыстан быһаарыллыбыта: ${b} ыккардыттан ${a}.`,auto:'Объекка чугаһаатыгыт:',
+ routeErr:'Суол суох, туһаайыылаах бырах көстөр.'}};
+
+Object.assign(UI.ru,{fav:'Избранное',nav:'Маршрут в Яндекс.Картах',share:'Ссылка',srt:'Сначала ближайшие',all:'Все объекты',gprog:(n,t)=>`Ваш прогресс: ${n} из ${t} объектов`,reset:'Сбросить отметки',won:'🏆 Вы посетили все объекты Вилюйска!',exp:'Экспорт каталога (JSON)',del:'Удалить',mine:'Добавленные вами объекты',none:'Пока нет',copied:'Ссылка скопирована',sure:'Сбросить все отметки о посещении?'});
+Object.assign(UI.sa,{fav:'Талыллыбыт',nav:'Яндекс.Хаартаҕа суол',share:'Ыйаах',srt:'Чугаһынан',all:'Бары объектар',gprog:(n,t)=>`${t} объектан ${n} баар буолла`,reset:'Бэлиэни сотуу',won:'🏆 Бүлүүйдээҕи бары объекты көрдүгүт!',exp:'Каталоги ылыы (JSON)',del:'Сотуу',mine:'Эн эппит объектарыҥ',none:'Билигин суох',copied:'Ыйаах хатанна',sure:'Бары бэлиэни сотоҕун дуо?'});
+UI.ru.cats.fav='★ Избранное';UI.sa.cats.fav='★ Талыллыбыт';
+UI.ru.cats={all:'Все',hist:'История',mem:'Памятники',emb:'Набережная',cult:'Культура',edu:'Образование',nature:'Природа',fav:'★ Избранное'};
+UI.sa.cats={all:'Бары',hist:'История',mem:'Өйдөбүнньүктэр',emb:'Кытыы',cult:'Култуура',edu:'Үөрэх',nature:'Айылҕа',fav:'★ Талыллыбыт'};
+Object.assign(UI.ru,{rnd:'🎲 Куда пойти?',rndSay:'Мы выбрали для тебя отличное место:',rndAll:'Ты всё посетил, но загляни сюда ещё раз:'});
+Object.assign(UI.sa,{rnd:'🎲 Ханна барабыт?',rndSay:'Эйиэхэ бэрт сири таллыбыт:',rndAll:'Барытын көрбүтүҥ, ол эрэн манна өссө сырыт:'});
+Object.assign(UI.ru,{approx:'Точка поставлена ориентировочно. Проверьте её на месте: «Для администрации» → «Режим правки координат».',walk:'▶ Пройти маршрут',walkStop:'■ Остановить',walkAt:'Остановка',tts:'Слушать (голос браузера)',didyou:'Знаете ли вы?',walkEnd:'Маршрут пройден!'});
+Object.assign(UI.sa,{approx:'Миэстэ чуолкайа суох. Миэстэҕэр хатылаан көрүҥ: «Салалта иһин» → «Координаталары көннөрүү».',walk:'▶ Маршруту аастарыы',walkStop:'■ Тохтотуу',walkAt:'Тохтобул',tts:'Истиҥ (браузер куолаһа)',didyou:'Билэҕин дуо?',walkEnd:'Маршрут бүттэ!'});
+
+/* ================= ДАННЫЕ ================= */
+/* Адреса взяты из открытых источников (travelto.ru, документ конкурса). Координаты (lat, lon) подставляются запасные,
+   затем автоматически уточняются по адресу через поиск OpenStreetMap. Проверьте точки на месте. */
+const CENTER=[63.7520,121.6300];
+let places=[
+{id:1,c:'hist',q:'улица Гуляева 1, Вилюйск',a:'ул. Гуляева Д.А., 1',lat:63.7525,lon:121.6290,v:420,
+ ru:'Вилюйский краеведческий музей им. П. Староватова',sa:'П. Староватов аатынан Бүлүү кыраайы үөрэтэр музейа',
+ dru:`Один из старейших краеведческих музеев Якутии: по данным туристических источников, он открыт в 1917 году. В экспозициях и фондах соединены природа края, этнография, история города и улуса; среди описанных предметов — берестяная лодка, серебряные украшения и вещи дореволюционного времени.
+
+Отдельная тема музея — ссылка Н.Г. Чернышевского: писатель провёл в Вилюйске 1872–1883 годы, и это одна из главных страниц истории города. Музей носит имя П.Х. Староватова и объединяет несколько площадок: Дом хомуса, Музей боевой славы и выставочный зал. Все их удобно обойти за один день, а начать лучше отсюда.`,
+ dsa:`Саха сирин саамай былыргы кыраайы үөрэтэр музейдарыттан биирдэстэрэ; туристическай источниктарга этиллэринэн, 1917 сыллаахха арыллыбыта. Экспозицияҕа кыраай айылҕата, этнография, куорат уонна улуус историята көстөр, ону сэргэ былыргы малы-салы, киэргэллэри көрүөххэ сөп.
+
+Музей бүтэһик тиэмэтэ — Н.Г. Чернышевскай Бүлүүгэ 1872–1883 сс. сылаҥҥа олорбута, бу куорат историятын сүрүн сирэйдэриттэн биирдэстэрэ. Музей П.Х. Староватов аатын сүгэр, Хомус дьиэтин, Кыайыы музейын уонна быыстапка саалатын холбуур. Бары биир күн иһигэр көрүөххэ сөп.`},
+{id:2,c:'cult',q:'улица Чернышевского 14А, Вилюйск',a:'ул. Н.Г. Чернышевского, 14А',lat:63.7510,lon:121.6320,v:310,
+ ru:'Дом хомуса',sa:'Хомус дьиэтэ',
+ dru:`Хомус — якутский варган: небольшой язычковый инструмент, который прижимают к зубам, а звук рождается от дыхания, движения языка и губ. Голос у хомуса живой, вибрирующий и очень разный, поэтому он считается одним из главных символов якутской культуры.
+
+По описанию музея, здесь рассказывают о кузнечном ремесле якутов, о традиционных приёмах изготовления хомуса вилюйскими мастерами и об искусстве хомусистов-импровизаторов. Центральное место занимает раздел о мастере и ювелире И.Ф. Захарове, с чьим именем связано возрождение хомусного искусства в республике. Экскурсия «В мире хомуса» образовательная и подходит школьникам (6+), её лучше согласовать заранее. Адрес уточняйте у организаторов.`,
+ dsa:`Хомус — саха норуотун сүрүн музыкальнай үскэтэ. Кини тиистэргэ ыга баттанар, тыына, тылын уонна уоһун хамсаныыта тыаһы үөскэтэр. Хомус тыаһа тыыннаах, ураты, онон саха култуурата бэлиэтэ буолар.
+
+Музей этиитинэн, манна саха уустарын уус дьыалата, Бүлүү маастардара хомуһу оҥороллорун ньымалара, хомусчуттар импровизация искусстволара кэпсэнэр. Киин миэстэни маастар, ойуулуур-дьарыктыыр И.Ф. Захаров салаата ылар, кини аатынан өрөспүүбүлүкэҕэ хомус искусствота эргиллибитэ. «Хомус дойдутугар» экскурсия үөрэтэр, оскуолачааннарга аналлаах (6+), урут сөбүлэһэн ылыҥ. Аадырыһы тэрийээччилэртэн бэлиэтээн ылыҥ.`},
+{id:3,c:'cult',q:'улица Ленина 34, Вилюйск',a:'ул. Ленина, 34',lat:63.7530,lon:121.6335,v:200,
+ ru:'Выставочный зал',sa:'Быыстапка саала',
+ dru:`Выставочный зал относится к краеведческому музею имени П. Староватова и служит площадкой для временных выставок. Здесь показывают работы местных художников и мастеров прикладного искусства. Экспозиции меняются, поэтому перед визитом стоит заглянуть в афишу музея.
+
+Зал — хорошая остановка между большими музеями: можно зайти ненадолго и увидеть, чем сейчас живёт художественная жизнь улуса. В каталоге указан адрес ул. Ленина, 34; по открытым данным его нужно уточнить на месте.`,
+ dsa:`Быыстапка саала П. Староватов аатынан кыраайы үөрэтэр музейга киирэр, кэмиттэн кэмҥэ уларыйар быыстапкалар сирдэрэ. Манна нэһилиэк уруһуйдьуттарын, оҥоһук маастардарын үлэлэрэ көрдөрүллэллэр. Экспозиция уларыйар, онон барыах иннинэ музей афишатын көрүҥ.
+
+Саала улахан музейдар ыккардыларынан сөп түбэһэр тохтобул: кылгас кэмҥэ киирэн, улуус уруһуйдуур олоҕун көрүөххэ сөп. Каталогка аадырыс — Ленин уул., 34; аһаҕас дааннайдарынан сирэй сиргэ чопчулаан ылыллыахтаах.`},
+{id:4,c:'hist',q:'Пионерская улица 4, Вилюйск',a:'ул. Пионерская, 4',lat:63.7500,lon:121.6270,v:260,
+ ru:'Музей боевой славы',sa:'Ытыктабыл кыайыы музейа',
+ dru:`Музей Боевой и Трудовой Славы — филиал краеведческого музея имени П.Х. Староватова. Его торжественно открыли 9 мая 1995 года, к 50-летию Победы в Великой Отечественной войне.
+
+Здание строилось как дом-музей Героев Советского Союза Н.А. Кондакова, А.А. Миронова и Н.С. Степонова в составе мемориального комплекса. Проект разработал местный архитектор В.П. Романов, план экспозиции составила музейный работник Т.Н. Афанасьева, оформил экспозиции художник Н.Н. Иудин.
+
+Это место памяти о земляках, участвовавших в войне, и о боевой и трудовой славе. Особенно значимо приходить в дни около 9 мая, когда проходят памятные мероприятия.`,
+ dsa:`Ытык Кыайыы уонна Үлэ Кыайыытын музейа — П.Х. Староватов аатынан кыраайы үөрэтэр музей филиала. Кини 1995 сыл ыам ыйын 9 күнүгэр, Улуу Кыайыы 50 сылын көрсө улахан чиэһинэйдик аһыллыбыта.
+
+Дьиэ Советскай Сойуус Геройдарын Н.А. Кондаков, А.А. Миронов, Н.С. Степонов дьиэ-музейдарын быһыытынан мемориальнай комплекс састаабыгар тутуллубута. Дьиэ проектын нэһилиэк архитектора В.П. Романов оҥорбута, экспозиция былаанын музей үлэһитэ Т.Н. Афанасьева суруйбута, экспозицияны худуоҕуннайдааччы Н.Н. Иудин оҥорбута.
+
+Бу — сиэннэргэ кыргыһыыга сылдьыбыт дьоммут ахтыллар сирэ. Ыам ыйын 9 күнүн чугаһыгар кэлэргэ уратытык суолталаах, ол кэмҥэ ахтыллар мероприятиелар буолаллар.`},
+{id:5,c:'hist',q:'площадь Славы, Вилюйск',a:'центр города',lat:63.7518,lon:121.6305,v:290,
+ ru:'Площадь Славы',sa:'Кыайыы былаһаата',
+ dru:`Мемориальная площадь в центре Вилюйска — главное место городских торжеств и памятных дней. Сюда приходят в День Победы, на праздники и общегородские мероприятия, поэтому в такие дни здесь многолюдно и особенно торжественно.
+
+Центр города — удобная точка, с которой можно начать прогулку по маршрутам «Центр города» и «Музейный маршрут». Положение отметки на карте пока уточняется по адресу, поэтому проверьте её на месте.`,
+ dsa:`Бүлүү киинигэр ахтыллар былаһаат — куорат бырааһынньыктара уонна ахтыллар күннэр сүрүн миэстэтэ. Манна Кыайыы күнүгэр, бырааһынньыктарга уонна куорат мероприятиеларыгар кэлэллэр, онон ол күннэргэ дьон элбэх, уратытык чиэһинэй буолар.
+
+Куорат киинэ — «Куорат киинэ» уонна «Музей маршрута» ааспыт суоллар саҕаланар табыгастаах миэстэ. Хаартаҕа бэлиэ аадырыһынан билиҥҥитэ чопчуланар, онон сиргэ көрөн ылыҥ.`},
+{id:6,c:'edu',q:'улица Мира 15, Вилюйск',a:'ул. Мира, 15',lat:63.7490,lon:121.6310,v:330,
+ ru:'Центр «Кэскил» им. Н.И. Протопоповой',sa:'«Кэскил» киин',
+ dru:`Интеллектуально-творческий центр «Кэскил» имени Нины Иннокентьевны Протопоповой — учреждение дополнительного образования Вилюйского улуса. Здание на ул. Мира, 15 введено в эксплуатацию в 1973 году. Слово «кэскил» по-якутски означает «будущее» — и это хорошо отражает работу центра.
+
+Центр работает как детский технопарк: школьники осваивают IT и технические направления, здесь организуют конкурс «Моя профессия — ИТ». Для гостей это пример того, как улус растит новое поколение специалистов рядом с традиционной культурой. Посещение лучше согласовать заранее.`,
+ dsa:`Нина Иннокентьевна Протопопова аатынан «Кэскил» интеллектуальнай-айар киин — Бүлүү улууһун эбии үөрэхтээһин тэрилтэтэ. Мира уул. 15 дьиэтэ 1973 сыллаахха туттарыллыбыта. «Кэскил» диэн тыл «будущее» диэни биллэрэр, киин үлэтигэр сөп түбэһэр.
+
+Киин оҕо технопарка быһыытынан үлэлиир: оскуолачааннар ИТ уонна техническэй хайысхалары баһылыыллар, «Мин профессиям — ИТ» куонкурус манна тэриллэр. Хоноһолорго бу — улуус саҥа көлүөнэ специалистары үгэс култуура таһыгар иитэрин холобура. Кэлиэххэ диэн урут сөбүлэһэн ылыҥ.`},
+{id:7,c:'nature',q:'набережная реки Вилюй, Вилюйск',a:'берег р. Вилюй',lat:63.7570,lon:121.6370,v:510,
+ ru:'Берег реки Вилюй',sa:'Бүлүү өрүс кытыыта',
+ dru:`Вилюйск стоит на правом берегу реки Вилюй — левого притока Лены длиной около 2650 км. Река дала название и городу, и всему улусу. Вилюйск известен с 1634 года, когда здесь был основан острог, и река всегда определяла жизнь людей: дорога, рыбалка, промысел.
+
+Берег — место для неспешной прогулки, видов на широкую воду и закатов. Лучшее время — тёплые вечера лета и светлые ночи июня. Весной и во время ледохода держитесь подальше от кромки воды: берег может быть подтоплен и скользким, а подходить ко льду опасно.`,
+ dsa:`Бүлүүй куората Бүлүү өрүс уҥа кытыытыгар турар. Бүлүү — Лена хаҥас салаата, уһуна 2650 км кэриҥэ. Өрүс куоракка да, улууска да аатын биэрбитэ. Бүлүүй 1634 сылтан биллэр, ол сылга манна кэмпириэт тэриллибитэ; өрүс киһи олоҕун үргүөрү быһаарбыта: суол, балыксыт, дьарык.
+
+Кытыы — түргэнтэн хаамар, киэҥ уунан көрөр, күн киирэрин көрсөр миэстэ. Саамай үчүгэй кэм — сайыҥҥы итии киэһэлэр уонна ыам ыйын сырдык түүннэрэ. Саас уонна мууһу барар кэмҥэ уу кытыытыттан ыраах сылдьыҥ: кытыы ууга барыан, тайаҕа буолуон сөп, мууска чугаһыыр куһаҕан.`},
+{id:8,c:'hist',q:'улица Чернышевского, Вилюйск',a:'ул. Н.Г. Чернышевского',lat:63.7512,lon:121.6335,v:150,
+ ru:'Улица Н.Г. Чернышевского',sa:'Н.Г. Чернышевскай уулуссата',
+ dru:`Улица названа в честь Н.Г. Чернышевского (1828–1889) — писателя, критика и философа, автора романа «Что делать?». За революционные взгляды его арестовали, подвергли гражданской казни и сослали в Сибирь. Один из самых тяжёлых этапов ссылки он провёл в Вилюйске в 1872–1883 годах, далеко от семьи и столиц.
+
+В Вилюйске Чернышевский продолжал писать, а память о нём бережно хранят музей и горожане. Прогулка по улице связывает город с одной из самых известных судеб русской литературы XIX века. Подробнее о ссылке рассказывают в краеведческом музее.`,
+ dsa:`Уулусса Н.Г. Чернышевскай (1828–1889) аатын сүгэр — суруйааччы, критик, философ, «Туох оҥоруох кэриэтэй?» роман аптара. Революционнай көрүүлэриттэн сылдьан кинини хаайбыттара, гражданскай өлүүгэ тиэртибиттэрэ уонна Сибиир сылаҥҥатыгар ыыппыттара. Сылаҥҥа саамай ыарахан кэмнэриттэн биирдэстэрин кини Бүлүүгэ 1872–1883 сс. аһарбыта, дьонуттан уонна киин куораттан ыраах.
+
+Бүлүүгэ Чернышевскай суруйууну салгыы турбута, кинини музей уонна куорат дьоно харыстаан ахталлар. Уулусса устун хаамыы куораты XIX үйэ Нууччалыы литературатын биллэр дьылҕатыгар холбуур. Сылаҥҥа туһунан кэпсиир кыраайы үөрэтэр музей.`},
+{id:9,c:'hist',q:'Вилюйск, Республика Саха',a:'центр города',lat:63.7522,lon:121.631,v:300,
+ ru:'О городе Вилюйске',sa:'Бүлүү куората туһунан',
+ dru:`Вилюйск — один из древнейших городов Якутии и центр Вилюйского улуса. Он стоит на правом берегу реки Вилюй, примерно в шестистах километрах от Якутска. История города началась в 1634 году с казачьего зимовья. В 1783 году здесь основали город Оленск, а позже он получил имя Вилюйск — по названию реки.
+
+В 1891 году сюда приезжала английская медсестра Кейт Марсден, чтобы помочь людям, больным проказой, а в 1897 году вернулась и основала больницу. Сегодня в Вилюйске живёт около десяти тысяч человек. Город называют городом-памятником: на набережной и в центре много монументов, музеев и мест памяти.`,
+ dsa:`Бүлүү — Саха сирин саамай былыргы куораттарыттан биирдэстэрэ, Бүлүү улууһун киинэ. Куорат Бүлүү өрүс уҥа кытыытыгар, Дьокуускайтан алта сүүс километр кэриҥэ ыраахха турар. Куорат историята 1634 сылтан казактар кыһыҥҥы олоҕуттан саҕаламмыта.
+
+1891 сыллаахха манна английскай сестра Кейт Марсден ыарахан ыарыынан ыалдьыбыт дьоҥҥа көмөлөһө кэлбитэ, 1897 сыллаахха эргиллэн балыыһа тэрийбитэ. Билигин Бүлүүгэ уон тыһыынча кэриҥэ киһи олорор. Куорат өйдөбүнньүктэринэн, музейдарынан баай.`},
+{id:10,c:'hist',q:'памятник казакам основателям Вилюйск',a:'центр города',lat:63.7535,lon:121.6345,v:160,
+ ru:'Памятник казакам-основателям',sa:'Төрүттээччи казактарга өйдөбүнньүк',
+ dru:`Памятник казакам — основателям города напоминает о 1634 годе. Тогда на месте нынешнего Вилюйска появилось казачье зимовьё — первое постоянное поселение в этих местах.
+
+Из этого зимовья вырос город. В 1822 году Вилюйск стал административным центром Вилюйского округа Якутской области. Остановитесь здесь, чтобы почувствовать, как давно эта земля связана с историей освоения Сибири.`,
+ dsa:`Төрүттээччи казактарга өйдөбүнньүк 1634 сылы өйдөтөр. Ол кэмҥэ билиҥҥи Бүлүү оннугар казактар кыһыҥҥы олохторо тэриллибитэ — манна бастакы мэлдьи олохтоох сир.
+
+Бу олохтон куорат үүнэн тахсыбыта. 1822 сыллаахха Бүлүү Саха уобалаһын Бүлүү уокуругун администрация киинэ буолбута.`},
+{id:11,c:'hist',q:'бюст Чернышевскому Вилюйск',a:'у краеведческого музея',lat:63.7527,lon:121.6296,v:140,
+ ru:'Бюст Н.Г. Чернышевского',sa:'Н.Г. Чернышевскай бюһэ',
+ dru:`Бюст Николая Гавриловича Чернышевского стоит рядом с краеведческим музеем. Писатель и философ провёл в Вилюйске годы ссылки — с 1872 по 1883 год. Здесь он продолжал писать и переводить, оставаясь далеко от семьи и столицы.
+
+Память об этом бережно хранят горожане, а в музее рядом можно узнать подробности о ссылке и о жизни Вилюйска в те годы.`,
+ dsa:`Николай Гаврилович Чернышевскай бюһэ кыраайы үөрэтэр музей аттыгар турар. Суруйааччы уонна философ Бүлүүгэ сылаҥҥа 1872–1883 сылларга олорбута. Манна кини суруйууну уонна тылбаастааһыны салгыы турбута.
+
+Бу туһунан дьон харыстаан ахталлар, чугас музейга сылаҥҥа туһунан дириҥник билиэххэ сөп.`},
+{id:12,c:'cult',q:'памятник Жиркову Вилюйск',a:'набережная, центр',lat:63.7552,lon:121.635,v:130,
+ ru:'Памятник Марку Жиркову',sa:'Марк Жирков өйдөбүнньүгэ',
+ dru:`Памятник Марку Жиркову — первому якутскому композитору. Рядом поставили скамейки и огромный скрипичный ключ, поэтому это место любят для спокойных встреч и фотографий.
+
+Присядьте здесь и вспомните, что якутская музыка — это не только хомус и олонхо, но и профессиональная композиторская традиция, у истоков которой стоял Марк Жирков.`,
+ dsa:`Марк Жирков өйдөбүнньүгэ — саха бастакы композиторыгар аналлаах. Аттыгар олорор сирдэр уонна улахан скрипичнай ключ туруоруллубут, онон бу миэстэ уоскуйар көрсүһүүгэ, хаартыскаҕа сөп.
+
+Манна олорон өйдөөн көрүҥ: саха музыката хомус уонна олоҥхо эрэ буолбатах, профессиональнай композитор үгэһэ эмиэ баар, ону Марк Жирков саҕалаабыта.`},
+{id:13,c:'cult',q:'памятник реке Вилюй набережная Вилюйск',a:'набережная',lat:63.7566,lon:121.636,v:170,
+ ru:'Памятник реке Вилюй',sa:'Бүлүү өрүскэ өйдөбүнньүк',
+ dru:`На набережной стоит памятник самой реке Вилюй — реке, которая дала имя и городу, и всему улусу. Вилюй — левый приток Лены, его длина больше двух с половиной тысяч километров.
+
+Набережная в Вилюйске — это не только вид на воду, но и целая аллея памятников и памятных мест. Здесь удобно гулять в тёплые вечера и начинать знакомство с городом.`,
+ dsa:`Кытыыга Бүлүү өрүскэ бэйэтигэр өйдөбүнньүк турар — куоракка да, улууска да аатын биэрбит өрүскэ. Бүлүү — Лена хаҥас салаата, уһуна икки аҥаар тыһыынча километртан ордук.
+
+Бүлүүй кытыыта — уу көстүүтэ эрэ буолбатах, өйдөбүнньүктэр уонна ахтыллар миэстэлэр аллеялара. Манна итии киэһэлэргэ хаамарга үчүгэй.`},
+{id:14,c:'hist',q:'сквер Матерей-героинь Вилюйск',a:'набережная, центр',lat:63.7558,lon:121.6325,v:110,
+ ru:'Сквер Матерей-героинь',sa:'Ийэ-геройдар скверэ',
+ dru:`Сквер посвящён Матерям-героиням — женщинам, которые вырастили и воспитали много детей. Это почётное звание присваивали матерям, воспитавшим десять и более детей.
+
+Здесь удобно сделать паузу во время прогулки по набережной и подумать о том, что семья всегда была опорой жизни на Вилюе.`,
+ dsa:`Сквер элбэх оҕону иитэн улаатыппыт Ийэ-геройдарга аналлаах. Бу чиэһинэй аат уон уонна онтон ордук оҕону иитэр ийэлэргэ бэриллэрэ.
+
+Манна кытыы устун хаамар кэмҥэ тохтоон, дьиэ кэргэн Бүлүү олоҕор өрүүтүн тирэх буоларын санаан көрөргө табыгастаах.`}];
+
+/* ===== Новые объекты (24 шт.). Координаты ориентировочные: approx:true, пока их не уточнит геокодер или правка вручную ===== */
+places.push(...[{"id": 15, "c": "emb", "a": "набережная", "lat": 63.7572, "lon": 121.6385, "v": 480, "ru": "Набережная «Поющие пески»", "sa": "Кытыы «Поющие пески»", "dru": "Новая благоустроенная набережная Вилюйска. Её построили на федеральные средства, которые город получил в конкурсе по созданию комфортной городской среды для регионов Дальневосточного федерального округа.\n\nЗдесь есть пешеходные променады и смотровые площадки, игровые комплексы, кафе и беседки, спортивные площадки и велодорожки. Вечером включается архитектурная подсветка, и набережная выглядит совсем иначе: лучше всего прийти на закате.", "dsa": "Бүлүү саҥа тупсарыллыбыт кытыыта. Ону Дальнай Восток федеральнай уокуругун регионнарыгар куорат эйгэтин тупсарар куонкурустан ыллыбыт федеральнай харчынан туппуттар.\n\nМанна хаамар суоллар, көрөр былаһааккалар, оонньуур комплекстар, кафелар, беседкалар, спортивнай былаһааккалар уонна велосипед суоллара бааллар. Киэһэ архитектурнай сырдатыы холбонор, онон киэһэ тахсан көрөргө бэрт.", "approx": true, "q": "набережная Вилюйск"}, {"id": 16, "c": "emb", "a": "набережная «Поющие пески»", "lat": 63.7575, "lon": 121.6392, "v": 260, "ru": "Памятник осетру", "sa": "Осётр өйдөбүнньүгэ", "dru": "Скульптура осетра — один из арт-объектов новой набережной. Осётр — крупная рыба сибирских рек: сибирский осётр живёт в бассейне Лены, а Вилюй — её левый приток.\n\nХорошее место для фотографии на память. Рядом на набережной другие арт-объекты: входная группа, качели-лодки и модульная «Церковь».", "dsa": "Осётр скульптурата — саҥа кытыы арт-объектарыттан биирдэстэрэ. Осётр — Сибирь өрүстэрин улахан балыга: Лена өрүс сыһыанын иһигэр олорор, Бүлүү — Лена хаҥас салаата.\n\nАхтыы хаартыскатыгар табыгастаах миэстэ. Чугас кытыыга атын арт-объектар бааллар.", "approx": true}, {"id": 17, "c": "emb", "a": "набережная «Поющие пески»", "lat": 63.7568, "lon": 121.6372, "v": 210, "ru": "Входная группа и лестница к реке", "sa": "Киирии бөлөҕө уонна өрүскэ лестница", "dru": "Арт-объект у входа на набережную «Поющие пески» и лестница, по которой можно спуститься к воде. Отсюда удобно начинать прогулку: дальше по набережной — осётр, качели-лодки и другие объекты.\n\nПодробности о входной группе уточняйте на месте: в открытых источниках она названа в списке арт-объектов набережной без описания.", "dsa": "«Поющие пески» кытыытыгар киирии арт-объега уонна ууга түһэр лестница. Манна аралдьыйыы саҕаланар: ыла кытыы устун осётр, оҥочо көрүҥүн качелилэрэ уонна атын объектар бааллар.", "approx": true}, {"id": 18, "c": "emb", "a": "набережная «Поющие пески»", "lat": 63.7578, "lon": 121.6402, "v": 190, "ru": "Арт-объект «Церковь»", "sa": "«Церковь» арт-объега", "dru": "Сборная модульная конструкция, которую в проекте набережной называют «Церковь». Она указана среди арт-объектов набережной.\n\nКак она выглядит и для чего используется, лучше посмотреть самим: ориентируйтесь на карту и спросите у местных жителей.", "dsa": "Кытыы проегар «Церковь» диэн ааттаммыт хайдыһар модулунан оҥоһуллубут тутуу. Ол кытыы арт-объектарын испииһэгэр киирэр.\n\nХайдах көстөрүн бэйэҕит көрүҥ уонна олохтоохтортон ыйытыҥ.", "approx": true}, {"id": 19, "c": "emb", "a": "набережная «Поющие пески»", "lat": 63.7581, "lon": 121.6382, "v": 230, "ru": "Качели-лодки", "sa": "Оҥочо көрүҥүн качелилэрэ", "dru": "Качели в форме лодок — часть игровой зоны набережной. Лодка здесь не случайный образ: Вилюй всегда был главной дорогой этих мест, а историю города начали казаки, приплывшие сюда по реке за сбором ясака.\n\nПриходите с детьми и друзьями: на набережной есть и другие игровые комплексы.", "dsa": "Оҥочо көрүҥүн качелилэрэ — кытыы оонньуур зонатын чааһа. Оҥочо манна көстө иһэр буолбатах: Бүлүү былыр-былыргыттан бу сирдээҕи сүрүн суол этэ, куорат историята казактар өрүһүнэн кэлэн ясак мунньуллуутуттан саҕаламмыта.", "approx": true}, {"id": 20, "c": "emb", "a": "набережная «Поющие пески»", "lat": 63.7584, "lon": 121.6395, "v": 240, "ru": "Спортивные зоны и велодорожки", "sa": "Спорт былаһааккалара уонна велодорожкалар", "dru": "На набережной оборудованы спортивные площадки, зоны для воркаута и велодорожки. Это не только место для неспешной прогулки, но и маленький городской парк для тренировок.\n\nКлимат в Вилюйске резко континентальный, субарктический, поэтому для занятий на воздухе лучше выбирать тёплые месяцы.", "dsa": "Кытыыга спортивнай былаһааккалар, воркаут зоналара уонна велодорожкалар бааллар. Бу сымнаҕастык хаамар эрэ буолбатах, тренировкаҕа аналлаах кыра куорат баарката.\n\nБүлүүгэ климат саамай континенталлаах, онон тыалга дьарыктанарга сылаас ыйдары талыҥ.", "approx": true}, {"id": 21, "c": "mem", "a": "центр города", "lat": 63.7531, "lon": 121.6283, "v": 300, "ru": "Памятник-бюст Кэт Марсден", "sa": "Кэт Марсден бюст-өйдөбүнньүгэ", "dru": "Английская сестра милосердия и путешественница Кэт Марсден (1859–1931) посвятила большую часть жизни помощи людям, больным проказой. В 1891–1892 годах она проехала через всю Сибирь в Якутию и в июле 1891 года добралась до Вилюйска.\n\nПосле её визита и сбора средств в Лондоне близ Вилюйска построили колонию для больных — на месте нынешней деревни Сосновка. Марсден была одной из первых женщин — членов Королевского географического общества. В городе ей поставили памятник-бюст.\n\nТочное место бюста в источниках не указано.", "dsa": "Англия эмчит-сестрата уонна айанньыт Кэт Марсден (1859–1931) олоҕун улахан чааһын проказанан ыалдьыбыт дьоҥҥо көмөҕө анаабыта. 1891–1892 сс. Сибиирдьэн Саха сиригэр айаннаабыта, 1891 с. ыйыгар Бүлүүгэ тиийбитэ.\n\nОнтон Лондоҥҥа харчы мунньан, Бүлүү чугаһыгар ыалдьыбыттарга колония туппуттар — билиҥҥи Сосновка сиригэр. Куоракка кини бюст-өйдөбүнньүгэ турар.", "approx": true}, {"id": 22, "c": "mem", "a": "центр города", "lat": 63.7515, "lon": 121.63, "v": 270, "ru": "Мурал Кэт Марсден", "sa": "Кэт Марсден муралэ", "dru": "Мурал — большая картина на стене дома — рассказывает горожанам и гостям о Кэт Марсден, англичанке, которая приехала в Вилюйск в 1891 году помогать больным.\n\nГде именно находится стена, в открытых источниках не указано. Найдите мурал на прогулке и отметьтесь: это объект «найди сам».", "dsa": "Мурал — дьиэ дэлбэритигэр улахан ойуу — куорат олохтоохторугар уонна ыалдьыттарыгар 1891 сыллаахха Бүлүүгэ ыалдьыбыт дьоҥҥо көмөлөһө кэлбит Кэт Марсден туһунан кэпсиир.\n\nМурал ханна баарын хаамыы кэмигэр бэйэҕит булаҕыт.", "approx": true}, {"id": 23, "c": "mem", "a": "центр города", "lat": 63.7548, "lon": 121.6372, "v": 340, "ru": "Арт-объект «Аал луук мас»", "sa": "«Аал луук мас» арт-объега", "dru": "Аал Луук Мас — священное дерево жизни из якутской мифологии. По представлениям саха, его ветви поднимаются к небу, а корни уходят в нижний мир, так что дерево связывает миры. Образ Аал Луук Мас часто встречается в якутском искусстве, на праздниках и в орнаментах.\n\nВ Вилюйске этому образу посвящён арт-объект. Подробности об авторах и дате открытия в источниках не найдены, поэтому о них лучше спросить в краеведческом музее.", "dsa": "Аал Луук Мас — саха мифологиятыгар олох ытык мааһа. Саха өйдөбүлүнэн, мутуктара халлааҥҥа тиийэллэр, силистэрэ аллараа аан дойдуга киирэллэр, онон аан дойдулары холбуур. Бу ойуу саха уус-уран айымньытыгар, ыһыахха уонна оһуорга элбэхтик көстөр.\n\nБүлүүгэ бу ойууга аналлаах арт-объект баар.", "approx": true}, {"id": 24, "c": "mem", "a": "центр города", "lat": 63.7522, "lon": 121.6322, "v": 150, "ru": "Памятник В.И. Ленину", "sa": "В.И. Ленин өйдөбүнньүгэ", "dru": "Памятник В.И. Ленину входит в перечень памятников города на портале «Виртуальная Якутия». Он напоминает об эпохе, которая оставила в Вилюйске заметный след: в 1918 году здесь создали совет рабочих депутатов, а в апреле–июле 1922 года город больше ста дней держал осаду белогвардейцев.\n\nТочное место памятника в источнике не указано.", "dsa": "В.И. Ленин өйдөбүнньүгэ куорат өйдөбүнньүктэрин испииһэгэр киирэр. Бу Бүлүүгэ ыраастык иннин хаалларбыт кэм туһунан өйдөтөр: 1918 с. үлэһит депутаттар сэбиэттэрэ тэриллибитэ, 1922 с. кулун тутар–от ыйдарыгар куорат 100 хонугтан ордук осадаҕа турбута.", "approx": true}, {"id": 25, "c": "mem", "a": "центр города", "lat": 63.7498, "lon": 121.634, "v": 180, "ru": "Макет ракеты «Союз-Т2»", "sa": "«Союз-Т2» ракета макета", "dru": "Макет ракеты «Союз-Т2» — необычный для северного города памятник космосу. «Союз Т-2» — пилотируемый космический корабль, который стартовал 5 июня 1980 года. Экипаж — Юрий Малышев и Владимир Аксёнов — стыковался с орбитальной станцией «Салют-6».\n\nПочему в городе появился именно этот макет, в открытых источниках не сказано: отличный вопрос для экскурсии в краеведческом музее.", "dsa": "«Союз-Т2» ракета макета — хоту куоратка космоска анаммыт ураты өйдөбүнньүк. «Союз Т-2» — киһилээх космическай корабль, 1980 с. бэс ыйын 5 күнүгэр көтөн тахсыбыта. Экипаж — Юрий Малышев уонна Владимир Аксёнов — «Салют-6» орбитальнай станцияҕа холбоспута.", "approx": true}, {"id": 26, "c": "mem", "a": "центр города", "lat": 63.7503, "lon": 121.6285, "v": 160, "ru": "Пушка ЗИС-3", "sa": "ЗИС-3 пушката", "dru": "76-миллиметровая пушка ЗИС-3 — одно из самых массовых советских орудий Великой Отечественной войны. В Вилюйске она установлена как памятник противотанковой пушке.\n\nВ годы войны на фронт ушло около двух тысяч жителей района. К теме памяти о войне относятся также Музей боевой славы и площадь Славы.", "dsa": "76-мм ЗИС-3 пушката — Аҕа дойду сэриитин саамай элбэх сэбиэскэй тоһоҕо биирэ. Бүлүүгэ ону танка утары тоһох өйдөбүнньүгүнэн туруорбуттар.\n\nСэрии сылларыгар улуустан икки тыһыынча курдук киһи фроҥҥа барбыта.", "approx": true}, {"id": 27, "c": "mem", "a": "въезд в город", "lat": 63.748, "lon": 121.626, "v": 90, "ru": "Въездной знак «Вилюйск»", "sa": "«Бүлүү» киирии бэлиэтэ", "dru": "Въездной знак «Вилюйск» встречает тех, кто приезжает в город. Дорога сюда долгая: Вилюйск находится примерно в 592 км к северо-западу от Якутска, на правом берегу реки Вилюй.\n\nЗнак — удобное место для фото на память о поездке.", "dsa": "«Бүлүү» киирии бэлиэтэ куоракка кэлбит дьону көрсөр. Суол манна уһун: Бүлүү Дьокуускайтан хоту-арҕаа 592 км курдук, Бүлүү өрүс уҥа кытыытыгар турар.", "approx": true}, {"id": 28, "c": "mem", "a": "центр города", "lat": 63.754, "lon": 121.6355, "v": 120, "ru": "Аллея героев Труда", "sa": "Үлэ геройдарын аллеята", "dru": "Аллея посвящена людям труда. Здесь вспоминают тех, кто строил жизнь района: в 1930-е годы в улусе появились первые колхозы, а сегодня Вилюйск известен газодобычей — на Средневилюйском газоконденсатном месторождении, по данным Lenta.ru, работают 34 скважины.\n\nПодробности об аллее и её открытии лучше уточнить в администрации или краеведческом музее.", "dsa": "Аллея үлэ дьонугар аналлаах. Манна улуус олоҕун туппут дьону ахталлар: 1930-с сылларга улууска бастакы колхоздар тэриллибиттэрэ, билигин Бүлүү гаас хостооһунунан биллэр.", "approx": true}, {"id": 29, "c": "edu", "a": "центр города", "lat": 63.7494, "lon": 121.6322, "v": 130, "ru": "Аллея, посвящённая учителям", "sa": "Үөрэтээччилэргэ аналлаах аллея", "dru": "Аллея, посвящённая учителям, напоминает о том, как важна школа для Вилюйска. Народное образование здесь развивается давно: в 1930-е годы открылось педагогическое училище, а позже появились педагогический колледж имени Н.Г. Чернышевского и другие учебные заведения.\n\nХорошее место для школьников и выпускников, чтобы сказать «спасибо» своим учителям.", "dsa": "Үөрэтээччилэргэ аналлаах аллея Бүлүүгэ оскуола төһө улахан суолталааҕын өйдөтөр. Манна үөрэх былыр сайдыбыта: 1930-с сылларга педагогическай училище арыллыбыта, кэлин Н.Г. Чернышевскай аатынан педагогическай колледж баар буолбута.", "approx": true}, {"id": 30, "c": "edu", "a": "Вилюйская СОШ №1", "lat": 63.7505, "lon": 121.624, "v": 110, "ru": "Музей школы №1 им. Г.И. Чиряева", "sa": "Г.И. Чиряев аатынан 1 №-дээх оскуола музейа", "dru": "Школьный музей Вилюйской СОШ №1 имени Г.И. Чиряева. В каталоге «Виртуальная Якутия» он назван Музеем Революционной и Боевой Славы.\n\nШкольные музеи сохраняют память о людях и событиях, которые не всегда попадают в большие экспозиции. Посещение нужно согласовывать со школой заранее.", "dsa": "Г.И. Чиряев аатынан Бүлүүйдээҕи 1 №-дээх оскуола музейа. «Виртуальная Якутия» каталогка кини Революционнай уонна Сэрии Дьоҕурун музейынан ааттаммыт.\n\nОскуола музейдара улахан экспозицияҕа киирбэт дьон уонна түбэлтэлэр туһунан өйдөбүлү харыстыыллар.", "approx": true}, {"id": 31, "c": "edu", "a": "гимназия", "lat": 63.7536, "lon": 121.6262, "v": 140, "ru": "Музей истории Вилюйской гимназии им. И.Л. Кондакова", "sa": "И.Л. Кондаков аатынан Бүлүү гимназиятын историятын музейа", "dru": "Музей истории Вилюйской гимназии имени И.Л. Кондакова. Иван Лаврентьевич Кондаков родился в Вилюйске в 1857 году и стал химиком-органиком; он известен работами по получению синтетического каучука.\n\nМузей рассказывает историю гимназии и тех, кто в ней учился и учил. Режим работы уточняйте в гимназии.", "dsa": "И.Л. Кондаков аатынан Бүлүү гимназиятын историятын музейа. Иван Лаврентьевич Кондаков 1857 с. Бүлүүгэ төрөөбүтэ, химик буолбута; синтетическай каучук ылыытыгар үлэтинэн биллэр.\n\nМузей гимназия историятын, манна үөрэммит уонна үөрэппит дьону кэпсиир.", "approx": true}, {"id": 32, "c": "edu", "a": "центр города", "lat": 63.7541, "lon": 121.6305, "v": 140, "ru": "Музей народного образования им. Г.С. Донского", "sa": "Г.С. Донской аатынан норуот үөрэҕин музейа", "dru": "Музей народного образования имени Г.С. Донского рассказывает, как развивались школы и образование в Вилюйском районе. Путеводители советуют договариваться о посещении заранее и уточнять адрес через краеведческий музей имени Староватова.\n\nДля школьников это возможность увидеть, как менялась школа.", "dsa": "Г.С. Донской аатынан норуот үөрэҕин музейа Бүлүү оройуонугар оскуола уонна үөрэх хайдах сайдыбытын кэпсиир. Сырыыны иннинэ сөбүлэһэн, аадырыһы Староватов аатынан кыраайы үөрэтэр музей нөҥүө быһаарыҥ.", "approx": true}, {"id": 33, "c": "hist", "a": "исторический центр", "lat": 63.7515, "lon": 121.627, "v": 170, "ru": "Историческая деревянная застройка", "sa": "Былыргы мас дьиэлэр", "dru": "Исторический центр Вилюйска хранит старую деревянную застройку: пешеходный маршрут проходит мимо старых домов и купеческих построек. Интерьеры открыты только с разрешения владельцев или учреждений.\n\nПо данным путеводителей, точный маршрут лучше узнать в краеведческом музее. На прогулку стоит заложить 60–90 минут в хорошую погоду.", "dsa": "Бүлүү историческай киинэ былыргы мас дьиэлэри харыстаабыт: хаамар суол былыргы дьиэлэринэн уонна баайдар тутуулара баар сирдэринэн ааһар. Иһинэн киирэргэ дьиэ хаһаайынын көҥүлүнэн.\n\nСуолу кыраайы үөрэтэр музейга быһаарыҥ.", "approx": true}, {"id": 34, "c": "cult", "a": "центр города", "lat": 63.7545, "lon": 121.6338, "v": 130, "ru": "Школа искусств им. М. Жиркова", "sa": "М. Жирков аатынан искусство оскуолата", "dru": "Школа искусств носит имя Марка Жиркова — первого якутского композитора. Памятник ему стоит на набережной: со скамейками и большим скрипичным ключом.\n\nЗдесь дети района учатся музыке и искусству.", "dsa": "Искусство оскуолата Марк Жирков — бастакы саха композитора — аатын сүгэр. Кини өйдөбүнньүгэ кытыыга турар: тиэргэнниин скамейкалаах, улахан скрипичнай күлүүстээх.", "approx": true, "q": "Вилюйская школа искусств"}, {"id": 35, "c": "edu", "a": "центр города", "lat": 63.7492, "lon": 121.629, "v": 150, "ru": "Педагогический колледж им. Н.Г. Чернышевского", "sa": "Н.Г. Чернышевскай аатынан педагогическай колледж", "dru": "Педагогический колледж имени Н.Г. Чернышевского готовит учителей для школ района. В городе педагогическое училище открыли ещё в 1930-е годы, а нынешнее имя колледжа напоминает о ссылке писателя в Вилюйске.\n\nЕсли думаете о профессии учителя, вам сюда.", "dsa": "Н.Г. Чернышевскай аатынан педагогическай колледж оройуон оскуолаларыгар учууталлары бэлэмниир. Куоракка педагогическай училище 1930-с сылларга арыллыбыта, билиҥҥи ааты суруйааччы Бүлүүгэ сылаҥҥа олорбутун өйдөтөр.", "approx": true, "q": "Вилюйский педагогический колледж"}, {"id": 36, "c": "hist", "a": "центр города", "lat": 63.7527, "lon": 121.6315, "v": 280, "ru": "Площадь Победы", "sa": "Кыайыы (Победа) былаһаата", "dru": "Площадь Победы — одна из главных площадей города, место торжеств и памятных дней. В описаниях Вилюйска её называют вместе с Комсомольской площадью.\n\nЕсли вы уже были на площади Славы, обратите внимание на названия: в разных источниках мемориальная площадь центра называется по-разному. Уточните у местных жителей, как её называют сейчас.", "dsa": "Кыайыы былаһаата — куорат сүрүн былаһаакка биирэ, бырааһынньыктар уонна ахтыы күннэрэ бараллар миэстэ. Бүлүү ойуулааһынын быһаарыыларыгар кини Комсомольскай былаһаатынаан бииргэ ааттанар.", "approx": true, "q": "площадь Победы Вилюйск"}, {"id": 37, "c": "hist", "a": "центр города", "lat": 63.751, "lon": 121.6355, "v": 90, "ru": "Комсомольская площадь", "sa": "Комсомольскай былаһаат", "dru": "Комсомольская площадь упоминается в описаниях Вилюйска рядом с площадью Победы. Название напоминает о комсомоле — молодёжной организации советского времени.\n\nТочное положение и историю площади лучше уточнить на месте.", "dsa": "Комсомольскай былаһаат Бүлүү быһаарыыларыгар Кыайыы былаһаатын таһынан ахтыллар. Аата сэбиэскэй кэм ыччат тэрилтэтин — комсомолу — өйдөтөр.", "approx": true, "q": "Комсомольская площадь Вилюйск"}, {"id": 38, "c": "mem", "a": "набережная", "lat": 63.7562, "lon": 121.6355, "v": 200, "ru": "Монумент «Священный Вилюй»", "sa": "«Ытык Бүлүү» монумена", "dru": "Монумент «Священный Вилюй» приурочен к 380-летию основания города. Вилюйск основали в 1634 году казаки, а река, давшая имя и городу, и всему району, до сих пор называется священной.\n\nВ каталоге «Виртуальная Якутия» монумент указан отдельно от «Памятника реке Вилюй». Возможно, это связанные объекты: уточните на месте.", "dsa": "«Ытык Бүлүү» монумена куорат төрүттэммитэ 380 сылыгар анаммыт. Бүлүүнү 1634 с. казактар төрүттээбиттэрэ.\n\nМонумен «Виртуальная Якутия» каталогка «Бүлүү өрүскэ өйдөбүнньүктэн» туспа ыйыллар.", "approx": true}]);
+const ROUTES=[
+{id:'m',ru:'Музейный маршрут',sa:'Музей маршрута',ids:[1,2,3,4]},
+{id:'c',ru:'Центр города',sa:'Куорат киинэ',ids:[5,8,1,7]},
+{id:'s',ru:'Школьный маршрут',sa:'Оскуола маршрута',ids:[6,5,2,7]},
+{id:'n',ru:'Памятники и набережная',sa:'Өйдөбүнньүктэр уонна кытыы',ids:[9,10,11,14,12,13]},
+{"id": "e", "ru": "Набережная «Поющие пески»", "sa": "«Поющие пески» кытыыта", "ids": [15, 17, 16, 19, 18, 20]},
+{"id": "k", "ru": "Кэт Марсден и ссыльные", "sa": "Кэт Марсден уонна сылаҥҥа олорбуттар", "ids": [1, 11, 21, 22, 33, 8]},
+{"id": "v", "ru": "Память и Победа", "sa": "Ахтыы уонна Кыайыы", "ids": [4, 26, 36, 5, 37, 24]},
+{"id": "u", "ru": "Школьная история", "sa": "Оскуола историята", "ids": [35, 29, 32, 31, 30, 6]},
+{"id": "g", "ru": "Большая прогулка по городу", "sa": "Куорат улахан хаамыыта", "ids": [1, 11, 36, 5, 24, 34, 28, 38, 13, 15, 23]}];
+
+/* ================= СОСТОЯНИЕ ================= */
+let lang='ru',cat='all',cur=null,visited=null,pickMode=false,pickPt=null,me=null,meAcc=null;
+const maps={},layers={};const $=id=>document.getElementById(id),T=()=>UI[lang];
+const nm=p=>p[lang],ds=p=>lang==='sa'?p.dsa:p.dru;
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const hasMap=typeof L!=='undefined';
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3500)}
+function dist(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const fmt=km=>km<1?Math.round(km*1000)+' '+T().m:km.toFixed(1)+' '+T().kmw;
+
+lang=ls.get('lang')||'ru';if(lang!=='ru'&&lang!=='sa')lang='ru';
+visited=new Set(ls.get('visited')||[]);
+const saveV=()=>ls.set('visited',[...visited]);
+const fav=new Set(ls.get('fav')||[]);let won=false,spd=1;
+(ls.get('custom')||[]).forEach(c=>{c.custom=true;places.push(c)});
+document.documentElement.dataset.theme=ls.get('theme')||'light';
+/* применяем сохранённые координаты (ручная правка и геокодинг) */
+places.forEach(p=>{const o=ls.get('ovr_'+p.id)||ls.get('geo_'+p.q);if(o){p.lat=o.lat;p.lon=o.lon;p.fixed=true}});
+
+/* ================= КАРТЫ ================= */
+/* OSM блокирует тайлы для страниц, открытых как file:// (нет Referer), поэтому основная подложка — Esri (CARTO требует API-ключ).
+   Если она не грузится, включается резервная топокарта Esri. */
+const TILES={
+ esri:()=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}),
+ etopo:()=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,attribution:'Tiles © Esri'}),
+ osm:()=>L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}),
+ topo:()=>L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:17,attribution:'© OpenStreetMap, SRTM, © OpenTopoMap'}),
+ sat:()=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:15,attribution:'Imagery © Esri'})};
+function baseMap(m,withControl){
+ const main=TILES.esri();let errs=0,swapped=false;
+ main.on('tileerror',()=>{if(swapped||++errs<4)return;swapped=true;m.removeLayer(main);TILES.etopo().addTo(m)});
+ main.addTo(m);
+ if(withControl)L.control.layers({'Схема':main,'Топокарта':TILES.etopo(),'OSM':TILES.osm(),'Рельеф':TILES.topo(),'Спутник':TILES.sat()},null,{position:'topright'}).addTo(m)}
+function mk(id,z){
+ if(!hasMap){$(id).innerHTML='<div class="offline">'+T().offline+'</div>';return null}
+ const m=L.map(id).setView(CENTER,z||15);
+ baseMap(m,id!=='map3');L.control.scale({imperial:false}).addTo(m);return m}
+const CATCOL={hist:'#8a5a2b',mem:'#7a4aa0',emb:'#0f8aa8',cult:'#c2185b',edu:'#2e7d4f',nature:'#3d8b3d'};
+function icon(n,v,p){const c=p?(CATCOL[p.c]||'#1f4e79'):'#1f4e79',ap=p&&p.approx&&!p.fixed;
+ return L.divIcon({className:'',html:`<div class="num ${v?'v':''} ${ap?'ap':''} ${p&&p.id===cur?'sel':''}" style="--c:${c};--d:${(n%14)*45}ms">${n}</div>`,iconSize:[28,28],iconAnchor:[14,14]})}
+
+/* мини-карта: обзор региона + рамка текущего вида */
+function addMini(main){
+ if(!hasMap||!main)return;
+ const mm=L.map('mini',{zoomControl:false,attributionControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false});
+ TILES.esri().addTo(mm);
+ const rect=L.rectangle(main.getBounds(),{color:'#d93025',weight:1.5,fillOpacity:.15}).addTo(mm);
+ const dot=L.circleMarker(CENTER,{radius:4,color:'#1f4e79',fillOpacity:1}).addTo(mm);
+ const upd=()=>{const z=Math.max(5,main.getZoom()-5);mm.setView(main.getCenter(),z,{animate:false});rect.setBounds(main.getBounds())};
+ main.on('move zoom',upd);upd();maps.mini=mm;layers.miniDot=dot}
+
+/* ================= ВКЛАДКИ ================= */
+function tab(n){[1,2,3].forEach(k=>{$('v'+k).classList.toggle('hide',k!==n);$('n'+k).classList.toggle('on',k===n)});
+ setTimeout(()=>{['m1','m2','m3'].forEach(k=>maps[k]&&maps[k].invalidateSize())},80);
+ if(n===2)drawRoute();if(n===3)admin()}
+function setLang(l){lang=l;ls.set('lang',l);document.documentElement.lang=(l==='sa'?'sah':'ru');$('bru').classList.toggle('on',l==='ru');$('bsa').classList.toggle('on',l==='sa');$('bru').classList.toggle('on',lang==='ru');$('bsa').classList.toggle('on',lang==='sa');document.documentElement.lang=(lang==='sa'?'sah':'ru');texts();render();drawRoute();admin();locUI()}
+function texts(){const t=T();
+ ['sub','n1','n2','n3'].forEach(k=>$(k).textContent=t[k]);
+ $('lblPlaces').textContent=t.places;$('lSrt').textContent=t.srt;$('allBtn').textContent=t.all;if($('rndBtn'))$('rndBtn').textContent=t.rnd;$('resetBtn').textContent=t.reset;$('lMine').textContent=t.mine;$('expBtn').textContent=t.exp;$('q').placeholder=t.search;$('rTitle').textContent=t.rTitle;$('lKm').textContent=t.km;$('lMin').textContent=t.min;$('lStops').textContent=t.stops;$('lProg').textContent=t.prog;
+ $('lFromMe').textContent=t.fromMe;$('optBtn').textContent=t.opt;$('rNote').textContent=t.rNote;$('locBtn').textContent=t.loc;
+ $('aTitle').textContent=t.aTitle;$('lPop').textContent=t.pop;$('aNote').textContent=t.aNote;$('lEdit').textContent=t.lEdit;$('editNote').textContent=t.editNote;
+ $('addTitle').textContent=t.addTitle;$('fn').placeholder=t.ph[0];$('fd').placeholder=t.ph[1];$('pick').textContent=t.pickBtn;$('saveBtn').textContent=t.save;
+ $('fc').innerHTML=Object.entries(t.cats).filter(([k])=>k!=='all'&&k!=='fav').map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+ const rs=$('rsel'),old=rs.value;rs.innerHTML=ROUTES.map(r=>`<option value="${r.id}">${r[lang]}</option>`).join('');if(old)rs.value=old;
+ geoNote()}
+function geoNote(){const f=places.filter(p=>p.fixed).length;$('geoNote').textContent=T().geoNote(f,places.length)}
+
+/* ================= КАРТА И СПИСОК ================= */
+function nearest(){if(!me)return null;let b=null,d=1e9;places.forEach(p=>{const x=dist(me,p);if(x<d){d=x;b=p}});return b?{p:b,d}:null}
+function vis(){const q=($('q')&&$('q').value||'').trim().toLowerCase();
+ let r=places.filter(p=>(cat==='all'||(cat==='fav'?fav.has(p.id):p.c===cat))&&(!q||(p.ru+' '+p.sa+' '+(p.a||'')).toLowerCase().includes(q)));
+ if(me&&$('srt')&&$('srt').checked)r=[...r].sort((a,b)=>dist(me,a)-dist(me,b));return r}
+function render(){
+ const t=T(),edit=$('editMode')&&$('editMode').checked;
+ $('filters').innerHTML=Object.entries(t.cats).map(([k,v])=>`<span class="f ${k===cat?'on':''}" onclick="cat='${k}';_al=1;render()">${v}</span>`).join('');
+ const f=vis();
+ $('list').innerHTML=(f.length?'':`<div class="empty">${t.nothing}</div>`)+f.map(p=>`<div class="row ${p.id===cur?'sel':''}" onclick="show(${p.id})"><div><div class="t">${fav.has(p.id)?'<span class="fav">★</span> ':''}${nm(p)}</div><div class="s">${p.a||''}${me?' · '+fmt(dist(me,p)):''}</div></div><span class="tag ${visited.has(p.id)?'ok':''}">${visited.has(p.id)?t.been:t.cats[p.c]}</span></div>`).join('');
+ if(maps.m1){if(layers.pins)layers.pins.remove();
+  layers.pins=L.layerGroup(f.map(p=>{const mk=L.marker([p.lat,p.lon],{icon:icon(places.indexOf(p)+1,visited.has(p.id),p),draggable:!!edit}).on('click',()=>show(p.id)).bindTooltip(nm(p));mk._pid=p.id;
+   mk.on('dragend',e=>{const ll=e.target.getLatLng();p.lat=ll.lat;p.lon=ll.lng;p.fixed=true;ls.set('ovr_'+p.id,{lat:p.lat,lon:p.lon});geoNote()});return mk})).addTo(maps.m1)}
+ progress();
+ if(cur)show(cur,true);else $('detail').innerHTML=`<div class="note">${t.pick}</div>`}
+function show(id,keep){if(!keep&&auId!==null&&auId!==id)stopAudio();cur=id;const p=places.find(x=>x.id===id),t=T(),v=visited.has(id);
+ $('detail').innerHTML=`<h2>${nm(p)}</h2><span class="tag">${t.cats[p.c]}</span><div class="note">${t.addr}: ${p.a||'—'}</div>${(p.approx&&!p.fixed)?`<div class="approx">${t.approx}</div>`:''}<p class="d">${ds(p)}</p>
+ ${AUDIO[id]?`<div class="player"><button class="btn" id="pBtn" onclick="playToggle(${id})"></button><button class="btn sec stop" id="pStop" onclick="stopAudio()"></button><button class="btn sec stop" id="pSpd" onclick="cycleSpd()"></button><div class="pbar" onclick="seekAudio(event)"><i id="pfill"></i></div><span id="ptime"></span></div>`:`<div class="player"><button class="btn sec" id="ttsBtn" onclick="ttsToggle(${id})"></button></div>`}
+ <button class="btn ${v?'ok':''}" onclick="checkin(${id})">${v?t.been:t.here}</button>
+ <button class="btn sec" onclick="pathFromMe(${id})">${t.toMe}</button>
+ <a class="btn sec" target="_blank" rel="noopener" href="https://yandex.ru/maps/?rtext=~${p.lat},${p.lon}&rtt=pd">${t.nav}</a>
+ <button class="btn sec" onclick="toggleFav(${id})"><span class="fav">${fav.has(id)?'★':'☆'}</span> ${t.fav}</button>
+ <button class="btn sec" onclick="shareP(${id})">${t.share}</button><div class="status hide" id="pathInfo"></div>`;
+ if(!keep&&maps.m1)maps.m1.flyTo([p.lat,p.lon],Math.max(maps.m1.getZoom(),16),{duration:.8});
+ document.querySelectorAll('#list .row').forEach((r,i)=>{const f=vis();r.classList.toggle('sel',f[i]&&f[i].id===id)});updPlayer()}
+function toggleTheme(){const d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;ls.set('theme',n);$('theme').textContent=n==='dark'?'☀':'☾'}
+function toggleFav(id){fav.has(id)?fav.delete(id):fav.add(id);ls.set('fav',[...fav]);render()}
+function shareP(id){const u=location.href.split('#')[0]+'#p='+id;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast(T().copied),()=>prompt('',u))}
+function fitAll(){if(maps.m1&&places.length)maps.m1.fitBounds(L.latLngBounds(places.map(p=>[p.lat,p.lon])),{padding:[40,40]})}
+function progress(){const t=T(),n=places.filter(p=>visited.has(p.id)).length,N=places.length;
+ $('gprog').textContent=t.gprog(n,N);$('gbar').style.width=(N?n/N*100:0)+'%';
+ const all=N>0&&n===N;$('winBox').innerHTML=all?`<div class="win">${t.won}</div>`:'';
+ if(all&&!won){won=true;toast(t.won);confetti()}if(!all)won=false}
+function resetProg(){if(confirm(T().sure)){visited.clear();saveV();render();drawRoute()}}
+function cycleSpd(){spd=spd===1?1.25:spd===1.25?1.5:1;if(au)au.playbackRate=spd;updPlayer()}
+function exportJSON(){const b=new Blob([JSON.stringify(places,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='vilyuy-places.json';a.click()}
+function delPlace(id){places=places.filter(p=>p.id!==id);ls.set('custom',places.filter(p=>p.custom));visited.delete(id);saveV();fav.delete(id);ls.set('fav',[...fav]);if(cur===id)cur=null;render();drawRoute();admin()}
+/* ===== плеер озвучки: слушать / пауза / продолжить / стоп ===== */
+let au=null,auId=null;
+const mmss=x=>{x=Math.max(0,Math.floor(x||0));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+function playToggle(id){
+ if(auId!==id){stopAudio();au=new Audio(AUDIO[id]);auId=id;au.playbackRate=spd;
+  au.addEventListener('timeupdate',updPlayer);au.addEventListener('play',updPlayer);au.addEventListener('pause',updPlayer);au.addEventListener('loadedmetadata',updPlayer);
+  au.addEventListener('ended',()=>{au.currentTime=0;stopAudio()})}
+ if(au.paused)au.play().catch(()=>{});else au.pause()}
+function stopAudio(){if(au){au.pause();au.removeAttribute('src');au.load()}au=null;auId=null;updPlayer()}
+function seekAudio(e){if(!au||auId!==cur||!isFinite(au.duration))return;const r=e.currentTarget.getBoundingClientRect();au.currentTime=au.duration*Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))}
+function updPlayer(){const b=$('pBtn');if(!b)return;const t=T(),on=au&&auId===cur;
+ b.textContent=!on?'▶ '+t.listen:au.paused?'▶ '+t.resume:'⏸ '+t.pause;
+ $('pStop').textContent='■ '+t.stopT;$('pSpd').textContent=spd+'×';$('pStop').disabled=!on;
+ $('pfill').style.width=on&&isFinite(au.duration)&&au.duration?(au.currentTime/au.duration*100)+'%':'0%';
+ $('ptime').textContent=on?mmss(au.currentTime)+' / '+(isFinite(au.duration)?mmss(au.duration):'…'):''}
+function checkin(id){visited.add(id);saveV();render();show(id,true);drawRoute()}
+
+/* ================= МАРШРУТЫ ПО ДОРОГАМ ================= */
+async function foot(pts){
+ const c=pts.map(p=>p.lon+','+p.lat).join(';');
+ const r=await fetch('https://routing.openstreetmap.de/routed-foot/route/v1/foot/'+c+'?overview=full&geometries=geojson&steps=false');
+ const j=await r.json();if(j.code!=='Ok')throw new Error('route');return j.routes[0]}
+async function pathFromMe(id){
+ const t=T(),p=places.find(x=>x.id===id);if(!me){locate(()=>pathFromMe(id));return}
+ const box=$('pathInfo');box.classList.remove('hide');box.textContent='…';
+ if(layers.path){layers.path.remove();layers.path=null}
+ try{const r=await foot([me,p]);const ll=r.geometry.coordinates.map(c=>[c[1],c[0]]);
+  layers.path=L.polyline(ll,{color:'#1a73e8',weight:5}).addTo(maps.m1);maps.m1.fitBounds(layers.path.getBounds(),{padding:[50,50]});
+  box.textContent=`${fmt(r.distance/1000)} · ${Math.max(1,Math.round(r.duration/60))} ${t.min}`}
+ catch(e){layers.path=L.polyline([[me.lat,me.lon],[p.lat,p.lon]],{color:'#1a73e8',weight:4,dashArray:'6 6'}).addTo(maps.m1);maps.m1.fitBounds(layers.path.getBounds(),{padding:[50,50]});
+  box.textContent=`${fmt(dist(me,p))} · ${t.routeErr}`}}
+let routeTok=0;
+async function drawRoute(){
+ const r=ROUTES.find(x=>x.id===$('rsel').value)||ROUTES[0],t=T(),tok=++routeTok;
+ let pts=r.ids.map(i=>places.find(p=>p.id===i)),start=null;
+ if($('fromMe').checked&&me)start={lat:me.lat,lon:me.lon};
+ const wp=start?[start,...pts]:pts;
+ $('rcnt').textContent=pts.length;
+ $('rstops').innerHTML=pts.map((p,i)=>`<div class="row" onclick="focusStop(${p.id})"><div><div class="t">${t.stopWord} ${i+1}: ${nm(p)}</div><div class="s">${p.a||''}</div></div><span class="tag ${visited.has(p.id)?'ok':''}">${visited.has(p.id)?t.been:t.cats[p.c]}</span></div>`).join('');
+ const n=pts.filter(p=>visited.has(p.id)).length;$('pbar').style.width=(n/pts.length*100)+'%';$('pinfo').textContent=t.pinfo(n,pts.length);
+ let km=0;wp.forEach((p,i)=>{if(i)km+=dist(wp[i-1],p)});
+ $('rkm').textContent=km.toFixed(1);$('rmin').textContent=Math.round(km/5*60);
+ if(!maps.m2)return;
+ if(layers.r)layers.r.remove();const g=L.layerGroup();
+ pts.forEach((p,i)=>g.addLayer(L.marker([p.lat,p.lon],{icon:icon(i+1,visited.has(p.id),p)}).bindTooltip(nm(p))));
+ if(start)g.addLayer(L.marker([start.lat,start.lon],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[16,16],iconAnchor:[8,8]})}));
+ g.addTo(maps.m2);layers.r=g;
+ let line;
+ try{const x=await foot(wp);if(tok!==routeTok)return;line=L.polyline(x.geometry.coordinates.map(c=>[c[1],c[0]]),{color:'#1f4e79',weight:5});
+  $('rkm').textContent=(x.distance/1000).toFixed(1);$('rmin').textContent=Math.round(x.duration/60)}
+ catch(e){line=L.polyline(wp.map(p=>[p.lat,p.lon]),{color:'#1f4e79',weight:4,dashArray:'8 6'})}
+ g.addLayer(line);maps.m2.fitBounds(line.getBounds(),{padding:[40,40]})}
+function focusStop(id){const p=places.find(x=>x.id===id);if(maps.m2)maps.m2.flyTo([p.lat,p.lon],17,{duration:.8})}
+function optimize(){ /* ближайший сосед от начала */
+ const r=ROUTES.find(x=>x.id===$('rsel').value);let left=r.ids.map(i=>places.find(p=>p.id===i)),cur=($('fromMe').checked&&me)?me:left.shift(),out=($('fromMe').checked&&me)?[]:[cur];
+ while(left.length){left.sort((a,b)=>dist(cur,a)-dist(cur,b));cur=left.shift();out.push(cur)}
+ r.ids=out.map(p=>p.id);drawRoute()}
+
+/* ================= ГЕОЛОКАЦИЯ ================= */
+function locate(cb){
+ const t=T();if(!navigator.geolocation){$('locInfo').textContent=t.locNo;return}
+ $('locInfo').textContent=t.locWait;
+ if(window._watch)navigator.geolocation.clearWatch(window._watch);
+ let first=true;
+ window._watch=navigator.geolocation.watchPosition(pos=>{
+  me={lat:pos.coords.latitude,lon:pos.coords.longitude};
+  [maps.m1,maps.m2].forEach(m=>{});
+  if(maps.m1){if(layers.me)layers.me.remove();if(layers.acc)layers.acc.remove();
+   layers.acc=L.circle([me.lat,me.lon],{radius:pos.coords.accuracy,color:'#1a73e8',weight:1,fillOpacity:.1}).addTo(maps.m1);
+   layers.me=L.marker([me.lat,me.lon],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[16,16],iconAnchor:[8,8]}),zIndexOffset:1000}).addTo(maps.m1)}
+  if(layers.miniDot)layers.miniDot.setStyle({color:'#1a73e8'});
+  /* авто-отметка посещения в радиусе 40 м */
+  places.forEach(p=>{if(!visited.has(p.id)&&dist(me,p)<0.04){visited.add(p.id);saveV();toast(t.auto+' '+nm(p))}});
+  if(first){first=false;if(maps.m1)maps.m1.setView([me.lat,me.lon],Math.max(maps.m1.getZoom(),16));if(cb)cb()}
+  locUI();render();
+ },err=>{$('locInfo').textContent=T().locNo},{enableHighAccuracy:true,maximumAge:5000,timeout:15000})}
+function locUI(){const t=T(),n=nearest();$('locInfo').textContent=!me?t.locNone:`${t.locOk} ${nm(n.p)} (${fmt(n.d)})`}
+
+/* ================= ГЕОКОДИНГ ПО АДРЕСУ ================= */
+async function geocodeAll(){
+ for(const p of places){if(p.fixed||!p.q)continue;
+  try{const u='https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ru&countrycodes=ru&viewbox=121.50,63.82,121.78,63.69&bounded=1&q='+encodeURIComponent(p.q);
+   const j=await (await fetch(u)).json();
+   if(j[0]){const ll={lat:+j[0].lat,lon:+j[0].lon};if(dist(ll,{lat:CENTER[0],lon:CENTER[1]})<6){p.lat=ll.lat;p.lon=ll.lon;p.fixed=true;ls.set('geo_'+p.q,ll);render();geoNote()}}
+  }catch(e){}
+  await new Promise(r=>setTimeout(r,1100))}}
+
+/* ================= АДМИНИСТРАЦИЯ ================= */
+function admin(){const t=T(),m=Math.max(1,...places.map(p=>p.v));
+ const cu=places.filter(p=>p.custom);$('custom').innerHTML=cu.length?cu.map(p=>`<div class="row"><div class="t">${nm(p)}</div><button class="btn sec mini-b" onclick="delPlace(${p.id})">${t.del}</button></div>`).join(''):`<div class="note">${t.none}</div>`;
+ $('kpis').innerHTML=[['1 284',t.kpi[0]],['37%',t.kpi[1]],[places.length,t.kpi[2]]].map(([a,b])=>`<div class="kpi"><b>${a}</b><span>${b}</span></div>`).join('');
+ $('top').innerHTML=[...places].sort((a,b)=>b.v-a.v).map(p=>`<div>${nm(p)} <span style="float:right;color:var(--mut)">${p.v}</span></div><div class="bar"><i style="width:${p.v/m*100}%"></i></div>`).join('')}
+function startPick(){pickMode=true;$('pickInfo').textContent=T().pickTip}
+function addPlace(){const t=T(),n=$('fn').value.trim();
+ if(!n){$('msg').textContent=t.noName;return}if(!pickPt){$('msg').textContent=t.noPt;return}
+ const np={custom:true,id:Date.now(),c:$('fc').value,lat:pickPt.lat,lon:pickPt.lng,fixed:true,v:0,a:'',ru:n,sa:n,dru:$('fd').value||'—',dsa:$('fd').value||'—'};places.push(np);
+ ls.set('custom',[...(ls.get('custom')||[]),np]);
+ $('msg').textContent=t.saved;$('fn').value='';$('fd').value='';pickPt=null;$('pickInfo').textContent='';render();admin()}
+
+/* ================= СТАРТ ================= */
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+texts();
+maps.m1=mk('map',15);maps.m2=mk('map2',15);maps.m3=mk('map3',14);
+if(!hasMap)$('mini').style.display='none';
+addMini(maps.m1);
+if(maps.m3)maps.m3.on('click',e=>{if(!pickMode)return;pickPt=e.latlng;pickMode=false;$('pickInfo').textContent=T().pickOk;if(layers.pick)layers.pick.remove();layers.pick=L.marker(e.latlng).addTo(maps.m3)});
+render();drawRoute();admin();locUI();
+$('theme').textContent=document.documentElement.dataset.theme==='dark'?'☀':'☾';
+{const h=location.hash.match(/p=(\d+)/);if(h&&places.find(x=>x.id==h[1]))show(+h[1])}
+if(hasMap)geocodeAll();
+</script>
+<script>
+function openSheet(o){$('sheet').classList.toggle('open',o)}
+function toggleSheet(){$('sheet').classList.toggle('open')}
+function pickRandom(){
+ const unvis=places.filter(p=>!visited.has(p.id));
+ const pool=unvis.length?unvis:places;
+ if(!pool.length)return;
+ const p=pool[Math.floor(Math.random()*pool.length)];
+ show(p.id);
+ if(window.mascotSay){mascotSay(p.id%2===0?'f':'m',(unvis.length?T().rndSay:T().rndAll)+' «'+nm(p)+'»!')}
+}
+(function(){
+ const sh=$('sheet'),hd=sh&&sh.querySelector('.handle');if(!hd)return;
+ let sy=0,dy=0;
+ hd.addEventListener('touchstart',e=>{sy=e.touches[0].clientY;dy=0},{passive:true});
+ hd.addEventListener('touchmove',e=>{dy=e.touches[0].clientY-sy},{passive:true});
+ hd.addEventListener('touchend',()=>{if(dy<-28)openSheet(true);else if(dy>28)openSheet(false);dy=0});
+})();
+const _show=show;show=function(id,keep){_show(id,keep);if(!keep)openSheet(true)};
+const _tab=tab;tab=function(n){_tab(n);if(n===1)setTimeout(()=>maps.m1&&maps.m1.invalidateSize(),150)};
+if(maps.m1)maps.m1.on('click',()=>openSheet(false));
+$('q').addEventListener('focus',()=>openSheet(true));
+</script>
+<script>
+/* ===== анимации и плавность ===== */
+(function(){
+ let lastId=null;
+ const _show=show;show=function(id,keep){_show(id,keep);
+  const d=$('detail');if(id!==lastId&&d){d.classList.remove('in');void d.offsetWidth;d.classList.add('in');lastId=id}
+  const r=document.querySelector('#list .row.sel');if(r&&!keep)r.scrollIntoView({block:'nearest',behavior:'smooth'})};
+ const _up=updPlayer;updPlayer=function(){_up();const b=$('pBtn');if(b)b.classList.toggle('playing',!!(au&&auId===cur&&!au.paused))};
+ const _ad=admin;admin=function(){_ad();
+  document.querySelectorAll('.kpi b').forEach(e=>{const t=e.textContent,n=parseInt(t.replace(/\D/g,''));if(!n)return;const pc=t.includes('%');let st=null;
+   const f=ts=>{st=st||ts;const k=Math.min(1,(ts-st)/900),v=Math.round(n*(1-Math.pow(1-k,3)));e.textContent=pc?v+'%':v.toLocaleString('ru-RU');if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)})};
+ window.confetti=function(){const c=['#e0a100','#1f4e79','#2e7d4f','#d93025','#1a73e8','#f3c64f'];
+  for(let i=0;i<42;i++){const s=document.createElement('i');s.className='cf';s.style.cssText=`left:${Math.random()*100}vw;background:${c[i%6]};animation-duration:${1.6+Math.random()*1.4}s;animation-delay:${Math.random()*.5}s;width:${6+Math.random()*7}px`;document.body.appendChild(s);setTimeout(()=>s.remove(),3800)}};
+ window._al=1;
+ const _r=render;render=function(){_r();if(window._al){const l=$('list');l.classList.remove('anim');void l.offsetWidth;l.classList.add('anim');window._al=0}};
+ render();
+ const hide=()=>{const s=$('splash');if(s){s.classList.add('off');setTimeout(()=>s.remove(),700)}};
+ if(document.readyState==='complete')setTimeout(hide,400);else addEventListener('load',()=>setTimeout(hide,400));
+ setTimeout(hide,3500);
+})();
+</script>
+<script>
+/* ===== Гиды-талисманы: Сардаана и Айаал ===== */
+(function(){
+ const st=document.createElement('style');st.textContent=`
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes hop{0%{transform:none}30%{transform:translateY(-22px) rotate(-5deg)}60%{transform:none}80%{transform:translateY(-8px) rotate(3deg)}100%{transform:none}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes popIn{from{opacity:0;transform:translateX(-50%) translateY(-22px) scale(.9)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes spk{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+.mascot{margin-top:12px;padding:10px 12px 12px;border:1px solid var(--line);border-radius:12px;background:var(--acc2)}
+.mascot h4{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin-bottom:6px}
+.mrow{display:flex;gap:10px;align-items:flex-end}
+.mchars{display:flex;gap:4px;flex:none}.mch{text-align:center}.mch small{display:block;font-size:11px;color:var(--mut);margin-top:2px}
+.ch{width:62px;height:auto;display:block;overflow:visible;animation:bob 2.4s ease-in-out infinite}
+.mch:nth-child(2) .ch,.pcol:nth-child(2) .ch{animation-delay:.5s}
+.ch.jump{animation:hop .9s ease 2}.ch.l5{filter:drop-shadow(0 0 6px #f3c64f)}
+.ch .eye{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+.ch .spk{transform-box:fill-box;transform-origin:center;animation:spk 1.6s infinite}
+.mbub{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.4;position:relative;animation:fade .4s ease}
+.mbub:before{content:"";position:absolute;left:-7px;bottom:16px;border:7px solid transparent;border-right-color:var(--line);border-left:0}
+.mmeta{font-size:12px;color:var(--mut);margin-top:8px;line-height:1.4}.mmeta b{color:var(--acc)}
+.praise{position:fixed;top:58px;left:50%;transform:translateX(-50%);width:min(94vw,440px);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 34px rgba(0,0,0,.32);padding:12px;z-index:5500;display:flex;flex-wrap:wrap;gap:10px;cursor:pointer;animation:popIn .5s cubic-bezier(.2,1.4,.4,1)}
+.praise.out{opacity:0;transition:opacity .4s}
+.pcol{display:flex;flex:1 1 190px;gap:8px;align-items:flex-end}.pcol .ch{width:58px;flex:none}
+.pbub{background:var(--acc2);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.35}.pbub b{display:block;color:var(--acc);font-size:12px}
+.pup{width:100%;text-align:center;font-weight:600;color:var(--acc);font-size:14px}`;
+ document.head.appendChild(st);
+ const NM={f:'Сардаана',m:'Айаал'};
+ const TX={
+ ru:{title:'Ваши друзья-гиды',lv:['Новички','Путешественники','Следопыты','Знатоки','Хранители истории','Легенды Вилюйска'],
+  items:['шарфики','рюкзаки','повязки с орнаментом','медали','короны'],
+  idle:[['f','Привет! Отметь первый объект — и мы начнём расти вместе с тобой!'],['m','Первый шаг сделан! Смотри, у нас появились шарфики.'],['f','Уже четверть пути! Теперь у нас рюкзаки для походов.'],['m','Половина пройдена — вот это следопыты!'],['f','Почти всё! У нас уже медали, осталось совсем немного.'],['m','Весь Вилюйск пройден! Мы так гордимся тобой!']],
+  pf:['Молодец! «{p}» — отмечено!','Отлично! «{p}» теперь в твоей копилке!','Ура! Ещё один объект позади!'],
+  pm:['Здорово! Уже {n} из {N}!','Класс! Так держать, ты настоящий исследователь!','Вот это темп! Продолжаем!'],
+  fin:['Ты прошёл весь Вилюйск! Это великолепно!','Мы так гордимся тобой! Ты настоящая легенда!'],
+  up:'Мы выросли! Новый образ: {i}!',next:(k)=>`До нового образа: ещё ${k}`,lvl:'Уровень',max:'Максимальный уровень!'},
+ sa:{title:'Эн доҕотторуҥ-сирдьиттэр',lv:['Саҥа саҕалааччылар','Айанньыттар','Суол тобулааччылар','Билэр дьон','История харыстааччылара','Бүлүү легендэлэрэ'],
+  items:['шарфтар','рюкзактар','ойуулаах лентэлэр','мэтээллэр','коронанар'],
+  idle:[['f','Дорообо! Бастакы объекты бэлиэтээ — эйиэхэ огдолуйан улаатыахпыт!'],['m','Бастакы хардыы буолла! Көр, шарфтардаахпыт.'],['f','Түөрт аҥаара ааста! Билигин рюкзактардаахпыт.'],['m','Аҥаара ааста — бу суол тобулааччылар!'],['f','Чэ-чэ чугаһаата! Мэтээллэрдээхпит.'],['m','Бүтүн Бүлүүнү ааспыккын! Эйигинэн киэн туттабыт!']],
+  pf:['Барахсаҥ! «{p}» бэлиэтэннэ!','Бэрт! «{p}» эйиэхэ эбилиннэ!','Ура! Өссө биир объект ааста!'],
+  pm:['Үчүгэй! {N} объектан {n} баар буолла!','Чэ! Салгыы, эн чахчы чинчийээччигин!','Түргэнник! Салгыыбыт!'],
+  fin:['Бүтүн Бүлүүнү ааспыккын! Бэрт!','Эйигинэн киэн туттабыт! Эн легендэҕин!'],
+  up:'Улаатан иһэбит! Саҥа көстүү: {i}!',next:(k)=>`Саҥа көстүүгэ диэри: өссө ${k}`,lvl:'Таһым',max:'Саамай үрдүк таһым!'}};
+ const thr=N=>[1,Math.ceil(N*.25),Math.ceil(N*.5),Math.ceil(N*.75),N];
+ const lvl=(n,N)=>thr(N).filter(x=>n>=x).length;
+ function svg(g,L,cls){
+  const sk='#f2c9a0',hr=g==='f'?'#3b2a20':'#2b2118',bd=g==='f'?'#d9546e':'#2e7d4f';
+  let s=`<svg viewBox="0 0 100 140" class="ch ${cls||''} ${L>=5?'l5':''}" aria-hidden="true">`;
+  if(L>=2)s+='<rect x="63" y="64" width="24" height="36" rx="9" fill="#e0a100"/><rect x="67" y="72" width="16" height="10" rx="4" fill="#b87f00"/>';
+  s+='<g class="leg ll"><rect x="38" y="104" width="10" height="26" rx="4" fill="#2b3a55"/><ellipse cx="42" cy="132" rx="9" ry="4.5" fill="#333"/></g><g class="leg lr"><rect x="52" y="104" width="10" height="26" rx="4" fill="#2b3a55"/><ellipse cx="58" cy="132" rx="9" ry="4.5" fill="#333"/></g>';
+  if(g==='f')s+=`<ellipse cx="50" cy="46" rx="26" ry="27" fill="${hr}"/>`;
+  s+=`<g class="arm al"><rect x="23" y="66" width="10" height="30" rx="5" fill="${sk}"/></g><g class="arm ar"><rect x="67" y="66" width="10" height="30" rx="5" fill="${sk}"/></g>`;
+  s+=g==='f'?`<path d="M28 110 L37 62 Q50 56 63 62 L72 110 Z" fill="${bd}"/><ellipse cx="27" cy="74" rx="5" ry="13" fill="${hr}"/><ellipse cx="73" cy="74" rx="5" ry="13" fill="${hr}"/>`:`<rect x="34" y="62" width="32" height="44" rx="9" fill="${bd}"/>`;
+  s+=`<circle cx="50" cy="40" r="22" fill="${sk}"/>`;
+  s+=g==='f'?`<path d="M28 40 Q28 14 50 14 Q72 14 72 40 Q62 26 50 28 Q38 26 28 40Z" fill="${hr}"/>`:`<path d="M28 38 Q26 14 50 12 Q74 14 72 38 Q64 24 56 28 Q50 20 44 28 Q36 24 28 38Z" fill="${hr}"/>`;
+  if(L>=3)s+='<rect x="28" y="30" width="44" height="6" rx="3" fill="#1f4e79"/><path d="M38 33l3-3 3 3-3 3zM48.5 33l3-3 3 3-3 3zM59 33l3-3 3 3-3 3z" fill="#fff"/>';
+  s+='<g class="look"><circle class="eye" cx="42" cy="42" r="2.8" fill="#222"/><circle class="eye" cx="58" cy="42" r="2.8" fill="#222"/></g><circle cx="36" cy="49" r="3.5" fill="#f08a8a" opacity=".5"/><circle cx="64" cy="49" r="3.5" fill="#f08a8a" opacity=".5"/>';
+  s+=L>=3?'<path d="M42 49 Q50 60 58 49Z" fill="#8a2b2b"/>':'<path d="M43 50 Q50 55 57 50" stroke="#8a2b2b" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  if(L>=1)s+='<rect x="35" y="58" width="30" height="9" rx="4.5" fill="#e0a100"/><rect x="58" y="62" width="8" height="18" rx="3" fill="#e0a100"/><rect x="58" y="68" width="8" height="3" fill="#fff" opacity=".6"/>';
+  if(L>=4)s+='<path d="M44 66L50 80 56 66Z" fill="#d93025"/><circle cx="50" cy="83" r="6" fill="#f3c64f" stroke="#b87f00" stroke-width="1.5"/>';
+  if(L>=5)s+='<polygon points="35,22 37,6 45,16 50,2 55,16 63,6 65,22" fill="#f3c64f" stroke="#b87f00" stroke-width="1.5"/><text class="spk" x="2" y="24" font-size="14">✨</text><text class="spk" x="80" y="30" font-size="14">✨</text>';
+  return s+'</svg>';
+ }
+ let prev=null;window.mascotSvg=svg;window.mascotSay=(who,txt)=>{const b=document.querySelector('#mascot .mbub');if(b)b.innerHTML='<b>'+NM[who]+':</b> '+txt};window.mascotLvl=()=>{const N=places.length,n=places.filter(p=>visited.has(p.id)).length;return lvl(n,N)};
+ function draw(n,N,L){const t=TX[lang],el=document.getElementById('mascot');if(!el)return;
+  const [who,txt]=t.idle[L],nx=thr(N)[L];
+  el.innerHTML=`<h4>${t.title}</h4><div class="mrow"><div class="mchars"><div class="mch">${svg('f',L)}<small>${NM.f}</small></div><div class="mch">${svg('m',L)}<small>${NM.m}</small></div></div><div class="mbub"><b>${NM[who]}:</b> ${txt}</div></div><div class="mmeta">${t.lvl} <b>${L}</b> · ${t.lv[L]} · ${L>=5?t.max:t.next(Math.max(1,nx-n))}</div>`}
+ function praise(n,N,L,pL,p){
+  const t=TX[lang],r=a=>a[Math.floor(Math.random()*a.length)],all=n===N&&N>0;
+  let f=r(t.pf).replace('{p}',nm(p)),m=r(t.pm).replace('{n}',n).replace('{N}',N),up='';
+  if(all){f=t.fin[0];m=t.fin[1]}else if(L>pL)up=t.up.replace('{i}',t.items[L-1]);
+  const old=document.getElementById('praise');if(old)old.remove();
+  const d=document.createElement('div');d.id='praise';d.className='praise';
+  d.innerHTML=`<div class="pcol">${svg('f',L,'jump')}<div class="pbub"><b>${NM.f}</b>${f}</div></div><div class="pcol">${svg('m',L,'jump')}<div class="pbub"><b>${NM.m}</b>${m}</div></div>${up?`<div class="pup">⬆ ${up}</div>`:''}`;
+  d.onclick=()=>d.remove();document.body.appendChild(d);
+  setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),450)},5500);
+  if(up&&!all&&window.confetti)confetti()}
+ function mascot(){
+  const N=places.length,n=places.filter(p=>visited.has(p.id)).length,L=lvl(n,N);
+  if(!prev){prev={n,N,L,lang,ids:new Set(visited)};draw(n,N,L);return}
+  if(n!==prev.n||N!==prev.N||lang!==prev.lang){
+   const added=[...visited].filter(i=>!prev.ids.has(i)),p=places.find(x=>x.id===added[0]);
+   draw(n,N,L);if(n>prev.n&&p)praise(n,N,L,prev.L,p);
+   prev={n,N,L,lang,ids:new Set(visited)}}}
+ const _pg=progress;progress=function(){_pg();mascot()};
+ progress();
+})();
+</script>
+
+<script>
+/* ===== v5: анимация гидов, прогулка по маршруту, озвучка без mp3, новые стили ===== */
+(function(){
+ const st=document.createElement('style');st.textContent=`
+.num{background:var(--c,var(--acc));width:28px;height:28px;font-size:12.5px}
+.num.v{background:var(--ok)}
+.leaflet-marker-icon .num{animation:mdrop .55s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d,0ms)}
+@keyframes mdrop{from{transform:translateY(-24px) scale(.3);opacity:0}to{transform:none;opacity:1}}
+.num.sel{animation:selpulse 1.5s ease-in-out infinite;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--c,var(--acc))}
+@keyframes selpulse{0%,100%{transform:scale(1.12)}50%{transform:scale(1.3)}}
+.num.ap{outline:2px dashed var(--c,var(--acc));outline-offset:3px}
+.approx{margin-top:8px;padding:8px 10px;border-left:3px solid #e0a100;background:rgba(224,161,0,.13);font-size:12.5px;line-height:1.4;border-radius:4px}
+.flow{stroke-dasharray:12 9;animation:dashflow 1.1s linear infinite}
+@keyframes dashflow{to{stroke-dashoffset:-42}}
+.mch{cursor:pointer}
+.ch .arm{transform-box:fill-box;transform-origin:50% 6%;animation:armsw 3.2s ease-in-out infinite}
+.ch .al{animation-delay:-1.4s;animation-name:armswl}
+@keyframes armsw{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(5deg)}}
+@keyframes armswl{0%,100%{transform:rotate(2deg)}50%{transform:rotate(-5deg)}}
+.ch.jump .ar{animation:wave .45s ease-in-out 4}
+.ch.jump .al{animation:wavel .45s ease-in-out 4}
+@keyframes wave{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(-155deg)}}
+@keyframes wavel{0%,100%{transform:rotate(20deg)}50%{transform:rotate(155deg)}}
+.ch .leg{transform-box:fill-box;transform-origin:50% 0}
+.ch.walk .ll{animation:legL .5s linear infinite}.ch.walk .lr{animation:legR .5s linear infinite}
+@keyframes legL{0%,100%{transform:rotate(26deg)}50%{transform:rotate(-26deg)}}
+@keyframes legR{0%,100%{transform:rotate(-26deg)}50%{transform:rotate(26deg)}}
+.ch.walk{animation:bob .5s ease-in-out infinite}
+.ch.walk .ar{animation:legL .5s linear infinite}.ch.walk .al{animation:legR .5s linear infinite}
+.ch .look{transform:translate(var(--lx,0px),var(--ly,0px));transition:transform .12s ease-out}
+.walker{pointer-events:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.35))}
+.walker .ch{width:42px;height:auto}
+#rstops .row.sel{box-shadow:0 0 0 2px var(--acc) inset}
+.panel,.sheet{overflow-anchor:none}
+`;
+ document.head.appendChild(st);
+
+ /* глаза гидов следят за курсором и пальцем */
+ addEventListener('pointermove',e=>{document.querySelectorAll('#mascot .ch,.praise .ch').forEach(c=>{
+  const r=c.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height*.3),d=Math.hypot(dx,dy)||1,k=Math.min(3,d/50);
+  c.style.setProperty('--lx',(dx/d*k)+'px');c.style.setProperty('--ly',(dy/d*k*.7)+'px')})},{passive:true});
+
+ /* факты и реплики */
+ const FACTS={ru:[["f", "Вилюйск основали в 1634 году казаки под началом Посника Иванова."], ["m", "До 1821 года город назывался Оленск."], ["f", "В 1922 году город больше ста дней держал осаду, и не сдался."], ["m", "В честь Вилюйска названа малая планета, её открыла астроном Людмила Журавлёва в 1978 году."], ["f", "Кэт Марсден добралась до Вилюйска в июле 1891 года. До этого она ехала через всю Сибирь."], ["m", "В Вилюйске отбывали ссылку декабрист Матвей Муравьёв-Апостол и писатель Николай Чернышевский."], ["f", "От Якутска до Вилюйска около 592 километров, а город стоит на правом берегу реки."], ["m", "Вилюй — левый приток Лены. Название реки дало имя и городу, и всему улусу."], ["f", "Хомус — якутский варган. Его звук рождается от дыхания и движений губ и языка."], ["m", "Химик Иван Кондаков, известный работами по синтетическому каучуку, родился в Вилюйске в 1857 году."], ["f", "Марк Жирков — первый якутский композитор. Памятник ему на набережной украшает большой скрипичный ключ."], ["m", "В годы войны на фронт ушло около двух тысяч жителей района."]],sa:[["f", "Бүлүүнү 1634 с. казактар Посник Иванов салалларынан төрүттээбиттэрэ."], ["m", "1821 сылга диэри куорат Оленск диэн ааттаах этэ."], ["f", "1922 с. куорат 100 хонугтан ордук осадаҕа турбута, ыллыбатаҕа."], ["m", "Бүлүү аатынан кыра планета ааттаммыт, ону астроном Людмила Журавлева 1978 с. булбута."], ["f", "Кэт Марсден Бүлүүгэ 1891 с. от ыйыгар тиийбитэ."], ["m", "Бүлүүгэ декабрист Матвей Муравьёв-Апостол уонна суруйааччы Николай Чернышевскай сылаҥҥа олорбуттара."], ["f", "Дьокуускайтан Бүлүүгэ 592 км курдук, куорат өрүс уҥа кытыытыгар турар."], ["m", "Бүлүү — Лена хаҥас салаата. Өрүс аата куоракка да, улууска да аатын биэрбит."], ["f", "Хомус — саха норуотун музыкальнай үскэтэ. Тыаһа тыынтан, уоһун уонна тылын хамсаныытыттан тахсар."], ["m", "Химик Иван Кондаков 1857 с. Бүлүүгэ төрөөбүтэ."], ["f", "Марк Жирков — бастакы саха композитора. Кини өйдөбүнньүгэ кытыыга турар."], ["m", "Сэрии сылларыгар улуустан икки тыһыынча курдук киһи фроҥҥа барбыта."]]};
+ const CATSAY={ru:{hist:'Страница истории!',mem:'Памятник — урок истории под открытым небом.',emb:'Здесь лучше всего вечером, когда включается подсветка.',cult:'Культура — то, что мы передаём детям.',edu:'Здесь учат и учатся.',nature:'Дыши глубже, это Вилюй!'},
+  sa:{hist:'История сирэйэ!',mem:'Өйдөбүнньүк — аһаҕас халлаан анныгар история уруога.',emb:'Манна киэһэ сырдатыы холбонорго саамай үчүгэй.',cult:'Култуура — оҕолорго хаалларар баайбыт.',edu:'Манна үөрэтэллэр уонна үөрэнэллэр.',nature:'Дириҥник тыын, бу Бүлүү!'}};
+ let fi=0;
+ setInterval(()=>{if(document.hidden||!window.mascotSay||!document.getElementById('mascot'))return;
+  const F=FACTS[lang],k=F[fi++%F.length];mascotSay(k[0],'<i>'+T().didyou+'</i> '+k[1])},16000);
+ document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('#mascot .mch');if(!m||!window.mascotSay)return;
+  const c=m.querySelector('.ch');c.classList.remove('jump');void c.getBoundingClientRect();c.classList.add('jump');setTimeout(()=>c.classList.remove('jump'),2000);
+  const F=FACTS[lang],k=F[Math.floor(Math.random()*F.length)];mascotSay(m===m.parentNode.firstElementChild?'f':'m','<i>'+T().didyou+'</i> '+k[1])});
+
+ /* озвучка для объектов без mp3: голос браузера (читает русский текст) */
+ let ttsId=null;
+ window.ttsLabel=function(){const b=document.getElementById('ttsBtn');if(b)b.textContent=((ttsId&&window.speechSynthesis&&speechSynthesis.speaking)?'■ ':'▶ ')+T().tts};
+ window.ttsToggle=function(id){const sy=window.speechSynthesis;if(!sy)return;
+  if(ttsId===id&&sy.speaking){sy.cancel();ttsId=null;ttsLabel();return}
+  sy.cancel();const p=places.find(x=>x.id===id),u=new SpeechSynthesisUtterance(p.ru+'. '+p.dru.replace(/\s+/g,' '));u.lang='ru-RU';
+  const v=sy.getVoices().find(v=>/^ru/i.test(v.lang));if(v)u.voice=v;u.onend=u.onerror=()=>{ttsId=null;ttsLabel()};ttsId=id;sy.speak(u);ttsLabel()};
+
+ /* выбор объекта: реплика гида, подсветка маркера, остановка озвучки */
+ const _sh=show;show=function(id,keep){_sh(id,keep);ttsLabel();
+  if(!keep){const sp=document.querySelector('#v1 .panel:not(.mapwrap)'),dt=document.getElementById('detail');if(sp&&dt)sp.scrollTop=Math.max(0,dt.getBoundingClientRect().top-sp.getBoundingClientRect().top+sp.scrollTop-10)}
+  if(layers.pins)layers.pins.eachLayer(mk=>{const e=mk.getElement&&mk.getElement(),n=e&&e.querySelector('.num');if(n)n.classList.toggle('sel',mk._pid===id)});
+  if(!keep){try{speechSynthesis.cancel();ttsId=null;ttsLabel()}catch(e){}
+   const p=places.find(x=>x.id===id);if(p&&window.mascotSay){const f=id%2===0;mascotSay(f?'f':'m','«'+nm(p)+'». '+(CATSAY[lang][p.c]||''));
+    const c=document.querySelector('#mascot .mch:'+(f?'first':'last')+'-child .ch');if(c){c.classList.remove('jump');void c.getBoundingClientRect();c.classList.add('jump');setTimeout(()=>c.classList.remove('jump'),2000)}}}};
+
+ /* бегущая линия маршрута */
+ const _dr=drawRoute;drawRoute=async function(){if(W&&!W.int)walkStop();const r=await _dr.apply(this,arguments);
+  try{const ln=layers.r&&layers.r.getLayers().find(l=>l instanceof L.Polyline);if(ln&&ln.getElement&&ln.getElement())ln.getElement().classList.add('flow')}catch(e){}return r};
+
+ /* прогулка Сардааны и Айаала по маршруту */
+ let W=null;
+ const btn=document.getElementById('optBtn');
+ if(btn)btn.insertAdjacentHTML('afterend','<button class="btn" id="walkBtn" onclick="walkToggle()"></button>');
+ window.walkLabel=function(){const b=document.getElementById('walkBtn');if(b)b.textContent=W?T().walkStop:T().walk};
+ window.walkStop=function(){if(W){cancelAnimationFrame(W.raf);if(maps.m2){maps.m2.removeLayer(W.m1);maps.m2.removeLayer(W.m2)}W=null}walkLabel()};
+ window.walkToggle=function(){W?walkStop():walkStart()};
+ function walkStart(){
+  const map=maps.m2;if(!map||!layers.r)return;
+  const ln=layers.r.getLayers().find(l=>l instanceof L.Polyline);if(!ln)return;
+  const P=ln.getLatLngs();if(!P||P.length<2)return;
+  const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+map.distance(P[i-1],P[i]));
+  const total=cum[cum.length-1];if(total<5)return;
+  const r=ROUTES.find(x=>x.id===document.getElementById('rsel').value)||ROUTES[0];
+  const stops=r.ids.map(id=>{const p=places.find(x=>x.id===id);let bi=0,bd=1e12;P.forEach((q,i)=>{const d=map.distance(q,[p.lat,p.lon]);if(d<bd){bd=d;bi=i}});return{p,at:cum[bi]}});
+  const lv=window.mascotLvl?mascotLvl():0;
+  const mkI=g=>L.divIcon({className:'walker',html:mascotSvg(g,lv,'walk'),iconSize:[42,59],iconAnchor:[21,55]});
+  const m1=L.marker(P[0],{icon:mkI('f'),zIndexOffset:2000,interactive:false}).addTo(map),m2=L.marker(P[0],{icon:mkI('m'),zIndexOffset:1999,interactive:false}).addTo(map);
+  map.setView(P[0],Math.max(map.getZoom(),16),{animate:false});
+  const speed=Math.max(30,total/40);
+  W={raf:0,m1,m2,d:0,t:null,k:0,pause:0,done:false};
+  const at=d=>{d=Math.max(0,Math.min(total,d));let i=1;while(i<cum.length-1&&cum[i]<d)i++;const a=P[i-1],b=P[i],sg=(cum[i]-cum[i-1])||1,f=(d-cum[i-1])/sg;return L.latLng(a.lat+(b.lat-a.lat)*f,a.lng+(b.lng-a.lng)*f)};
+  const setW=(on,j)=>document.querySelectorAll('.walker .ch').forEach(c=>{c.classList.toggle('walk',on);c.classList.toggle('jump',!!j)});
+  setW(true);walkLabel();
+  const step=ts=>{if(!W)return;if(W.t==null)W.t=ts;const dt=Math.min(.1,(ts-W.t)/1000);W.t=ts;
+   if(W.pause>0){W.pause-=dt;if(W.pause<=0)setW(true,false)}
+   else{W.d+=speed*dt;const s=stops[W.k];
+    if(s&&W.d>=s.at){W.d=s.at;W.pause=2.2;W.k++;setW(false,true);
+     document.querySelectorAll('#rstops .row').forEach((x,i)=>x.classList.toggle('sel',i===W.k-1));
+     if(window.mascotSay)mascotSay(W.k%2?'f':'m',T().walkAt+' '+W.k+': «'+nm(s.p)+'». '+(CATSAY[lang][s.p.c]||''))}}
+   const pos=at(W.d);m1.setLatLng(pos);m2.setLatLng(at(W.d-16));map.setView(pos,map.getZoom(),{animate:false});
+   if(W.k>=stops.length&&W.pause<=0&&!W.done){W.done=true;if(window.confetti)confetti();if(window.mascotSay)mascotSay('f',T().walkEnd);setTimeout(walkStop,2500)}
+   W.raf=requestAnimationFrame(step)};
+  W.raf=requestAnimationFrame(step)}
+ const _sl=setLang;setLang=function(l){_sl(l);walkLabel();ttsLabel()};
+ const _tb=tab;tab=function(n){if(n!==2)walkStop();_tb(n)};
+ walkLabel();
+})();
+</script>
+<script>
+/* ===== Фишка: Мини-викторина от Сардааны и Айаала (RU + САХА) ===== */
+(function(){
+ const st=document.createElement('style');st.textContent=`
+.qbtn{margin-top:8px;width:100%;font-size:13px;padding:7px 10px}
+.qov{position:fixed;inset:0;background:rgba(15,22,29,.65);z-index:5800;display:flex;align-items:center;justify-content:center;padding:14px;animation:fade .2s ease}
+.qbox{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;max-width:420px;width:100%;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.35);animation:pop .3s ease}
+.qhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;color:var(--mut)}
+.qcls{background:none;border:0;font-size:20px;color:var(--mut);cursor:pointer;padding:2px 6px}
+.qq{font-size:16px;font-weight:600;line-height:1.4;margin-bottom:12px}
+.qopt{display:block;width:100%;text-align:left;padding:11px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:14px;cursor:pointer;transition:background .15s,border-color .15s}
+.qopt.ok{background:rgba(46,125,79,.18);border-color:var(--ok);color:var(--ok);font-weight:600}
+.qopt.bad{background:rgba(217,48,37,.15);border-color:#d93025;color:#d93025}
+.qres{text-align:center;padding:8px 0}.qres b{display:block;font-size:24px;color:var(--acc);margin:6px 0}`;
+ document.head.appendChild(st);
+
+ const QT={
+  ru:{btn:'🧠 Викторина о Вилюйске',hdr:(i,n)=>`Вопрос ${i} из ${n}`,score:'Правильно:',next:'Дальше →',fin:'Результат',again:'Сыграть ещё',close:'Закрыть',
+   msg:s=>s>=4?'Браво! Ты настоящий знаток Вилюйска!':s>=2?'Неплохо! Загляни на карту — узнаешь ещё больше.':'Отличный повод прогуляться по Вилюйску с нашим гидом!'},
+  sa:{btn:'🧠 Бүлүү туһунан викторина',hdr:(i,n)=>`${n} ыйытыыттан ${i}`,score:'Сөп эппиэт:',next:'Салгыы →',fin:'Түмүк',again:'Өссө оонньоо',close:'Сап',
+   msg:s=>s>=4?'Маладьыас! Эн Бүлүүнү бэркэ билэҕин!':s>=2?'Куһаҕана суох! Хаартаны көр — өссө элбэҕи билиэҥ.':'Гидпитин кытта Бүлүү устун хаамсарга бэрт төрүөт!'}
+ };
+ const QS=[
+  {ru:{q:'В каком году казаки основали Вилюйск?',o:['1634','1712','1821'],a:0},sa:{q:'Бүлүүнү хас сыллаахха төрүттээбиттэрэй?',o:['1634','1712','1821'],a:0}},
+  {ru:{q:'Как назывался Вилюйск до 1821 года?',o:['Оленск','Жиганск','Сунтар'],a:0},sa:{q:'1821 сылга диэри Бүлүү хайдах ааттанар этэй?',o:['Оленск','Эдьигээн','Сунтаар'],a:0}},
+  {ru:{q:'Кто из первых якутских композиторов запечатлён с большим скрипичным ключом на набережной?',o:['Марк Жирков','Захар Степанов','Грант Григорян'],a:0},sa:{q:'Кытыыга улахан скрипичнай күлүүстээх өйдөбүнньүк кимҥэ туруоруллубутай?',o:['Марк Жирковка','Захар Степановка','Грант Григоряҥҥа'],a:0}},
+  {ru:{q:'В честь Вилюйска названа…',o:['Малая планета (астероид)','Гора на Алтае','Морская бухта'],a:0},sa:{q:'Бүлүү аатынан туох ааттаммытай?',o:['Кыра планета (астероид)','Алтаай хайата','Муора хомото'],a:0}},
+  {ru:{q:'В каком году Кэт Марсден добралась до Вилюйска?',o:['1891','1917','1865'],a:0},sa:{q:'Кэт Марсден Бүлүүгэ хас сыллаахха тиийбитэй?',o:['1891','1917','1865'],a:0}},
+  {ru:{q:'На каком берегу реки Вилюй стоит город?',o:['На правом','На левом','На острове'],a:0},sa:{q:'Куорат Бүлүү өрүс хайа кытыытыгар турарый?',o:['Уҥа кытыытыгар','Хаҥас кытыытыгар','Арыыга'],a:0}},
+  {ru:{q:'Кто из известных химиков (работы по синтетическому каучуку) родился в Вилюйске в 1857 году?',o:['Иван Кондаков','Дмитрий Менделеев','Александр Бутлеров'],a:0},sa:{q:'1857 сыллаахха Бүлүүгэ төрөөбүт биллиилээх химик кимий?',o:['Иван Кондаков','Дмитрий Менделеев','Александр Бутлеров'],a:0}}
+ ];
+
+ function addBtn(){
+  const m=document.getElementById('mascot');if(!m)return;
+  let b=document.getElementById('quizBtn');
+  if(!b){b=document.createElement('button');b.id='quizBtn';b.className='btn sec qbtn';b.onclick=startQuiz;m.appendChild(b)}
+  b.textContent=QT[lang].btn;
+ }
+ function startQuiz(){
+  const pool=[...QS].sort(()=>Math.random()-.5).slice(0,5).map(item=>{
+   const q=item[lang],corr=q.o[q.a],sh=[...q.o].sort(()=>Math.random()-.5);
+   return{q:q.q,o:sh,a:sh.indexOf(corr)};
+  });
+  let idx=0,sc=0,lock=false;
+  const ov=document.createElement('div');ov.className='qov';
+  ov.onclick=e=>{if(e.target===ov)ov.remove()};
+  document.body.appendChild(ov);
+  function draw(){
+   const t=QT[lang];
+   if(idx>=pool.length){
+    if(sc>=4&&window.confetti)confetti();
+    ov.innerHTML=`<div class="qbox"><div class="qhd"><span>${t.fin}</span><button class="qcls" onclick="this.closest('.qov').remove()">×</button></div><div class="qres"><b>${sc} / ${pool.length}</b><p>${t.msg(sc)}</p><button class="btn" id="qAg">${t.again}</button><button class="btn sec" onclick="this.closest('.qov').remove()">${t.close}</button></div></div>`;
+    ov.querySelector('#qAg').onclick=()=>{ov.remove();startQuiz()};
+    return;
+   }
+   const curQ=pool[idx];lock=false;
+   ov.innerHTML=`<div class="qbox"><div class="qhd"><span>${t.hdr(idx+1,pool.length)} · ${t.score} ${sc}</span><button class="qcls" onclick="this.closest('.qov').remove()">×</button></div><div class="qq">${curQ.q}</div><div id="qopts"></div><div id="qnx"></div></div>`;
+   const box=ov.querySelector('#qopts');
+   curQ.o.forEach((opt,i)=>{
+    const bt=document.createElement('button');bt.className='qopt';bt.textContent=opt;
+    bt.onclick=()=>{
+     if(lock)return;lock=true;
+     if(i===curQ.a){sc++;bt.classList.add('ok')}else{bt.classList.add('bad');box.children[curQ.a].classList.add('ok')}
+     const nb=document.createElement('button');nb.className='btn';nb.style.width='100%';nb.textContent=idx+1<pool.length?t.next:t.fin;
+     nb.onclick=()=>{idx++;draw()};
+     ov.querySelector('#qnx').appendChild(nb);
+    };
+    box.appendChild(bt);
+   });
+  }
+  draw();
+ }
+ const _pg2=progress;progress=function(){_pg2();addBtn()};
+ const _sl2=setLang;setLang=function(l){_sl2(l);addBtn()};
+ addBtn();
+})();
+</script>
+<script src="radio_audio.js"></script>
+<script src="radio.js"></script>
+</body>
+</html>
